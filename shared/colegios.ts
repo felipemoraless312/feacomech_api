@@ -25,8 +25,6 @@ const COLEGIOS: ColegioAfiliado[] = [
   { clave: 'Anatomopatología', slug: 'colegio-de-anatomopatologia', nombre: 'Colegio de Médicos Anatomopatólogos del Estado de Chiapas, A.C.', nombreAnterior: 'Colegio de Anatomopatología', tipo: 'COLEGIO', logo: true },
   { clave: 'Anestesiología', slug: 'colegio-de-anestesiologia-del-estado-de-chiapas', nombre: 'Colegio de Anestesiología del Estado de Chiapas', siglas: 'COANECH', tipo: 'COLEGIO', presidenciaDesde: '2025-01-01', periodo: '2025–2027', logo: true },
   { clave: 'Angiología', slug: 'colegio-de-angiologia', nombre: 'Colegio de Angiólogos, Cirujanos Vasculares y Endovasculares de Chiapas', nombreAnterior: 'Colegio de Angiología', siglas: 'CACVECH', tipo: 'COLEGIO', logo: true },
-  { clave: 'Cardiología', slug: 'colegio-de-cardiologia', nombre: 'Colegio de Cardiología', tipo: 'COLEGIO' },
-  { clave: 'Cirugía Plástica', slug: 'colegio-de-cirugia-plastica', nombre: 'Colegio de Cirujanos Plásticos, Estéticos y Reconstructivos del Estado de Chiapas, A.C.', nombreAnterior: 'Colegio de Cirugía Plástica', tipo: 'COLEGIO', logo: true },
   { clave: 'Asociación Médica de Comitán', slug: 'asociacion-medica-de-comitan', nombre: 'Asociación Médica de Comitán, A.C.', nombreAnterior: 'Asociación Médica de Comitán', tipo: 'ASOCIACION', municipio: 'Comitán de Domínguez', logo: true },
   { clave: 'Cirujanos Dentistas', slug: 'colegio-de-cirujanos-dentistas', nombre: 'Colegio de Cirujanos Dentistas de la Zona Centro de Chiapas, A.C.', nombreAnterior: 'Colegio de Cirujanos Dentistas', tipo: 'COLEGIO', logo: true },
   // Ya existía en la base (coorganizador del Simposio de Dermatología 2024).

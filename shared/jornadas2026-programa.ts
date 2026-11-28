@@ -146,8 +146,6 @@ export const MESA_DIRECTIVA_2026 = {
     { nombre: 'Dr. Jorge Rincón Acebo', colegio: 'Anatomopatología' },
     { nombre: 'Dra. Iraís del Solar López', colegio: 'Anestesiología' },
     { nombre: 'Dr. Fernando Rodolfo García Alfonso', colegio: 'Angiología' },
-    { nombre: 'Dr. Antonio Citalán Jiménez', colegio: 'Cardiología' },
-    { nombre: 'Dr. Marco A. Barreda Gaxiola', colegio: 'Cirugía Plástica' },
     { nombre: 'Dr. Juan Carlos Martínez Cardiel', colegio: 'Asociación Médica de Comitán' },
     { nombre: 'Dra. María Candelaria Gómez Velasco', colegio: 'Cirujanos Dentistas' },
     { nombre: 'Dr. Antonio Flores', colegio: 'Dermatología' },
