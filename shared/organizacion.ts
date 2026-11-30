@@ -383,7 +383,8 @@ export const PERSONAS: Persona[] = [
     'Consejo consultivo',
     MESA_DIRECTIVA.periodo,
   )),
-  ...PRESIDENTES_COLEGIOS.map(i => comoPersona(i, 'Presidentes de colegios', PRESIDENCIAS_COLEGIO[i.nombre]?.periodo ?? 'Periodo vigente')),
+  // Quien preside un colegio y también está en la mesa directiva tiene una sola página (la de la mesa).
+  ...PRESIDENTES_COLEGIOS.filter(i => !MESA_DIRECTIVA.integrantes.some(m => m.nombre === i.nombre)).map(i => comoPersona(i, 'Presidentes de colegios', PRESIDENCIAS_COLEGIO[i.nombre]?.periodo ?? 'Periodo vigente')),
 ]
 
 /**
