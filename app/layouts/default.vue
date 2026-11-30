@@ -3,9 +3,9 @@
   <div :class="{ 'con-intro': conIntro }">
     <SitioIntro v-if="intro" @fin="intro = false" />
 
-    <!-- Barra de servicio: aviso vigente a la izquierda; trámites frecuentes a la derecha -->
+    <!-- Franja superior: aviso vigente a la izquierda; lema (y acceso a la plataforma) a la derecha -->
     <div class="border-b border-marca-100 bg-gradient-to-r from-marca-100 via-marca-50 to-acento-50 text-marca-900 dark:border-marca-900 dark:from-marca-950 dark:via-marca-950 dark:to-marca-900 dark:text-marca-100">
-      <UContainer class="flex h-9 items-center justify-between gap-4 text-[12.5px]">
+      <div class="flex h-9 items-center justify-between gap-4 px-4 text-[12.5px] sm:px-6 lg:px-10 2xl:px-14">
         <NuxtLink v-if="avisoJornadas" to="/jornadas-2026" class="group flex min-w-0 items-center gap-2 transition-colors hover:text-acento-700 dark:hover:text-acento-300">
           <span class="boton-brillo shrink-0 rounded-sm bg-acento-500 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-white">26–28 nov</span>
           <span class="truncate"><strong class="font-semibold">VII Jornadas Académicas 2026</strong><span class="hidden md:inline"> · Inscripciones abiertas</span></span>
@@ -19,27 +19,24 @@
         <p v-else class="truncate font-display font-semibold uppercase tracking-[0.18em] text-marca-700/80 dark:text-marca-200/80">
           Por la dignificación y unión profesional
         </p>
-        <nav class="flex shrink-0 items-center gap-1 sm:gap-4" aria-label="Accesos">
-          <NuxtLink to="/constancias" class="flex items-center gap-1.5 rounded px-1.5 py-1 text-marca-800/80 transition-colors hover:text-marca-950 dark:text-marca-100/80 dark:hover:text-white">
-            <UIcon name="i-lucide-award" class="size-4" /><span class="hidden sm:inline">Constancias</span>
-          </NuxtLink>
-          <NuxtLink to="/contacto" class="hidden items-center gap-1.5 text-marca-800/80 transition-colors hover:text-marca-950 md:flex dark:text-marca-100/80 dark:hover:text-white">
-            <UIcon name="i-lucide-mail" class="size-4" />Contacto
-          </NuxtLink>
+        <div class="flex shrink-0 items-center gap-4">
+          <p v-if="avisoJornadas || avisoConstancias" class="hidden font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-marca-700/70 lg:block dark:text-marca-200/70">
+            Por la dignificación y unión profesional
+          </p>
           <NuxtLink v-if="enlacePlataforma" to="/plataforma" class="flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 font-semibold text-marca-800 shadow-sm ring-1 ring-marca-200 transition-all hover:bg-white hover:shadow-md dark:bg-white/10 dark:text-white dark:ring-white/15">
             <UIcon name="i-lucide-lock" class="size-3.5" />Plataforma
           </NuxtLink>
-        </nav>
-      </UContainer>
+        </div>
+      </div>
     </div>
 
-    <UHeader to="/" :ui="{ root: desplazado ? 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_8px_30px_-12px_rgb(64_40_88/0.2),0_1px_0_var(--ui-border)]' : 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_1px_0_var(--ui-border)]', left: 'lg:flex-none', center: 'hidden min-w-0 flex-1 px-2 lg:flex xl:px-12 2xl:px-16', right: 'flex-none lg:flex-none', toggle: 'lg:hidden', content: 'lg:hidden', overlay: 'lg:hidden' }">
+    <UHeader to="/" :ui="{ root: desplazado ? 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_8px_30px_-12px_rgb(64_40_88/0.2),0_1px_0_var(--ui-border)]' : 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_1px_0_var(--ui-border)]', container: 'max-w-none px-4 sm:px-6 lg:px-10 2xl:px-14', left: 'lg:flex-none', center: 'hidden min-w-0 flex-1 px-4 lg:hidden xl:flex min-[1360px]:px-8 min-[1700px]:px-16', right: 'flex-none gap-2.5 lg:flex-none', toggle: 'lg:inline-flex xl:hidden', content: 'lg:flex xl:hidden', overlay: 'lg:block xl:hidden' }">
       <template #left>
         <NuxtLink to="/" aria-label="FEACOMECH, inicio" class="flex items-center gap-3">
           <img src="/img/marca/escudo-160.png" alt="" class="h-12 w-auto transition-transform duration-500 hover:-rotate-3 hover:scale-105" width="138" height="160">
           <span class="flex flex-col leading-none">
             <span class="font-display text-xl font-bold tracking-[0.06em] text-marca-800 dark:text-white">FEACOMECH</span>
-            <span class="mt-1 hidden max-w-[15rem] text-[10.5px] font-medium uppercase leading-tight tracking-[0.08em] text-muted sm:block lg:hidden xl:block">Federación de Asociaciones y Colegios Médicos de Chiapas</span>
+            <span class="mt-1 hidden max-w-[15rem] text-[10.5px] font-medium uppercase leading-tight tracking-[0.08em] text-muted sm:block xl:max-[1699px]:hidden">Federación de Asociaciones y Colegios Médicos de Chiapas</span>
           </span>
         </NuxtLink>
       </template>
@@ -51,10 +48,10 @@
         content-orientation="vertical"
         :ui="{
           root: 'w-full [&>div]:w-full',
-          list: 'mx-auto w-full max-w-[46rem] justify-between gap-1',
+          list: 'mx-auto w-full max-w-[56rem] justify-between gap-1 min-[1700px]:max-w-[66rem]',
           item: 'shrink-0',
           linkLabel: 'overflow-visible whitespace-nowrap',
-          link: 'px-2 py-2 text-[13px] font-semibold text-default before:inset-0 before:rounded-full hover:text-marca-800 hover:before:bg-marca-50 data-[state=open]:text-marca-800 data-[state=open]:before:bg-marca-50 xl:px-3.5 xl:text-[14px] dark:hover:text-white dark:hover:before:bg-white/5',
+          link: 'px-2 py-2 text-[13px] font-semibold text-default before:inset-0 before:rounded-full hover:text-marca-800 hover:before:bg-marca-50 data-[state=open]:text-marca-800 data-[state=open]:before:bg-marca-50 min-[1360px]:px-3 min-[1360px]:text-[14px] min-[1700px]:px-4 min-[1700px]:text-[15px] dark:hover:text-white dark:hover:before:bg-white/5',
           viewport: 'rounded-xl shadow-flotante ring-1 ring-default',
           content: 'w-[22rem] max-h-none overflow-visible',
           childList: 'p-2 gap-0.5',
@@ -68,6 +65,7 @@
       />
 
       <template #right>
+        <UButton to="/constancias" label="Constancias" icon="i-lucide-award" color="neutral" variant="outline" class="hidden rounded-full px-4 font-semibold text-marca-800 ring-marca-200 hover:bg-marca-50 md:inline-flex dark:text-white dark:ring-white/15 dark:hover:bg-white/5" />
         <UButton to="/admision" label="Afíliese" icon="i-lucide-user-plus" class="boton-brillo hidden rounded-full bg-gradient-to-r from-acento-500 to-acento-400 px-4 text-white shadow-[0_6px_18px_-6px_rgb(217_106_34/0.6)] transition-[transform,box-shadow] hover:-translate-y-px hover:from-acento-600 hover:to-acento-500 hover:shadow-[0_10px_24px_-8px_rgb(217_106_34/0.7)] sm:inline-flex" />
       </template>
 
@@ -247,7 +245,7 @@ const enlaces: NavigationMenuItem[] = [
   { label: 'Contacto', to: '/contacto' },
 ]
 
-// En la barra de escritorio el escudo ya lleva al inicio y «Contacto» está arriba.
+// En la barra de escritorio el escudo ya lleva al inicio.
 // Cada sección queda marcada también en sus subpáginas (p. ej. «Organización» en /federacion).
 const rutaDe = (to: unknown) => String(to ?? '').split(/[?#]/)[0]!
 const enSeccion = (to: unknown, ruta: string) => {
@@ -255,7 +253,7 @@ const enSeccion = (to: unknown, ruta: string) => {
   return r !== '/' && (ruta === r || ruta.startsWith(`${r}/`))
 }
 const enlacesBarra = computed(() => enlaces
-  .filter(e => e.to !== '/' && e.to !== '/contacto')
+  .filter(e => e.to !== '/')
   .map(e => ({ ...e, ...(enSeccion(e.to, route.path) || e.children?.some(c => enSeccion(c.to, route.path)) ? { active: true, class: 'text-marca-800! before:bg-marca-100/70! dark:text-white! dark:before:bg-white/10!' } : {}) })))
 
 const gruposPie = [
