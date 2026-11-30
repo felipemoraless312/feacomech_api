@@ -33,7 +33,7 @@
       </UContainer>
     </div>
 
-    <UHeader to="/" :ui="{ root: desplazado ? 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_8px_30px_-12px_rgb(64_40_88/0.2),0_1px_0_var(--ui-border)]' : 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_1px_0_var(--ui-border)]', left: 'lg:flex-none', center: 'hidden flex-1 justify-end lg:flex', right: 'flex-none gap-4 lg:flex-none', toggle: 'lg:hidden', content: 'lg:hidden', overlay: 'lg:hidden' }">
+    <UHeader to="/" :ui="{ root: desplazado ? 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_8px_30px_-12px_rgb(64_40_88/0.2),0_1px_0_var(--ui-border)]' : 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_1px_0_var(--ui-border)]', left: 'lg:flex-none', center: 'hidden min-w-0 flex-1 px-2 lg:flex xl:px-12 2xl:px-16', right: 'flex-none lg:flex-none', toggle: 'lg:hidden', content: 'lg:hidden', overlay: 'lg:hidden' }">
       <template #left>
         <NuxtLink to="/" aria-label="FEACOMECH, inicio" class="flex items-center gap-3">
           <img src="/img/marca/escudo-160.png" alt="" class="h-12 w-auto transition-transform duration-500 hover:-rotate-3 hover:scale-105" width="138" height="160">
@@ -50,9 +50,11 @@
         color="neutral"
         content-orientation="vertical"
         :ui="{
-          root: 'w-full justify-end',
-          list: 'gap-0.5',
-          link: 'px-2.5 py-2 text-[13.5px] font-semibold text-default before:inset-0 before:rounded-full hover:text-marca-800 hover:before:bg-marca-50 data-[state=open]:text-marca-800 data-[state=open]:before:bg-marca-50 xl:px-3.5 xl:text-[14px] dark:hover:text-white dark:hover:before:bg-white/5',
+          root: 'w-full [&>div]:w-full',
+          list: 'mx-auto w-full max-w-[46rem] justify-between gap-1',
+          item: 'shrink-0',
+          linkLabel: 'overflow-visible whitespace-nowrap',
+          link: 'px-2 py-2 text-[13px] font-semibold text-default before:inset-0 before:rounded-full hover:text-marca-800 hover:before:bg-marca-50 data-[state=open]:text-marca-800 data-[state=open]:before:bg-marca-50 xl:px-3.5 xl:text-[14px] dark:hover:text-white dark:hover:before:bg-white/5',
           viewport: 'rounded-xl shadow-flotante ring-1 ring-default',
           content: 'w-[22rem] max-h-none overflow-visible',
           childList: 'p-2 gap-0.5',
@@ -66,7 +68,6 @@
       />
 
       <template #right>
-        <span class="hidden h-7 w-px bg-marca-100 lg:block dark:bg-white/10" aria-hidden="true" />
         <UButton to="/admision" label="Afíliese" icon="i-lucide-user-plus" class="boton-brillo hidden rounded-full bg-gradient-to-r from-acento-500 to-acento-400 px-4 text-white shadow-[0_6px_18px_-6px_rgb(217_106_34/0.6)] transition-[transform,box-shadow] hover:-translate-y-px hover:from-acento-600 hover:to-acento-500 hover:shadow-[0_10px_24px_-8px_rgb(217_106_34/0.7)] sm:inline-flex" />
       </template>
 
