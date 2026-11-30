@@ -11,6 +11,11 @@
           <span class="truncate"><strong class="font-semibold">VII Jornadas Académicas 2026</strong><span class="hidden md:inline"> · Inscripciones abiertas</span></span>
           <UIcon name="i-lucide-arrow-right" class="hidden size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 sm:block" />
         </NuxtLink>
+        <NuxtLink v-else-if="avisoConstancias" to="/constancias" class="group flex min-w-0 items-center gap-2 transition-colors hover:text-acento-700 dark:hover:text-acento-300">
+          <span class="shrink-0 rounded-sm bg-acento-500 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-white">Nuevo</span>
+          <span class="truncate"><strong class="font-semibold">Constancias de las Jornadas 2026</strong><span class="hidden md:inline"> · Descárguelas con su correo o folio</span></span>
+          <UIcon name="i-lucide-arrow-right" class="hidden size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 sm:block" />
+        </NuxtLink>
         <p v-else class="truncate font-display font-semibold uppercase tracking-[0.18em] text-marca-700/80 dark:text-marca-200/80">
           Por la dignificación y unión profesional
         </p>
@@ -28,13 +33,13 @@
       </UContainer>
     </div>
 
-    <UHeader to="/" :ui="{ root: desplazado ? 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_8px_30px_-12px_rgb(64_40_88/0.2),0_1px_0_var(--ui-border)]' : 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_1px_0_var(--ui-border)]', left: 'lg:flex-none xl:flex-1', center: 'lg:hidden xl:flex', right: 'lg:flex-none xl:flex-1', toggle: 'lg:inline-flex xl:hidden', content: 'lg:flex xl:hidden', overlay: 'lg:block xl:hidden' }">
+    <UHeader to="/" :ui="{ root: desplazado ? 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_8px_30px_-12px_rgb(64_40_88/0.2),0_1px_0_var(--ui-border)]' : 'bg-default/80 backdrop-blur-xl backdrop-saturate-150 border-b-0 transition-shadow duration-300 shadow-[0_1px_0_var(--ui-border)]', left: 'lg:flex-none xl:flex-1', center: 'hidden lg:flex', right: 'lg:flex-none xl:flex-1', toggle: 'lg:hidden', content: 'lg:hidden', overlay: 'lg:hidden' }">
       <template #left>
         <NuxtLink to="/" aria-label="FEACOMECH, inicio" class="flex items-center gap-3">
           <img src="/img/marca/escudo-160.png" alt="" class="h-12 w-auto transition-transform duration-500 hover:-rotate-3 hover:scale-105" width="138" height="160">
           <span class="flex flex-col leading-none">
             <span class="font-display text-xl font-bold tracking-[0.06em] text-marca-800 dark:text-white">FEACOMECH</span>
-            <span class="mt-1 hidden max-w-[15rem] text-[10.5px] font-medium uppercase leading-tight tracking-[0.08em] text-muted sm:block">Federación de Asociaciones y Colegios Médicos de Chiapas</span>
+            <span class="mt-1 hidden max-w-[15rem] text-[10.5px] font-medium uppercase leading-tight tracking-[0.08em] text-muted sm:block lg:hidden xl:block">Federación de Asociaciones y Colegios Médicos de Chiapas</span>
           </span>
         </NuxtLink>
       </template>
@@ -43,9 +48,11 @@
         :items="enlacesBarra"
         variant="link"
         color="neutral"
+        highlight
+        highlight-color="primary"
         content-orientation="vertical"
         :ui="{
-          link: 'text-[14px] font-semibold text-default data-[state=open]:text-primary',
+          link: 'px-2 text-[13.5px] font-semibold text-default data-[state=open]:text-primary xl:px-2.5 xl:text-[14px] after:-bottom-[19px] after:h-[3px]',
           viewport: 'rounded-xl shadow-flotante ring-1 ring-default',
           content: 'w-[22rem] max-h-none overflow-visible',
           childList: 'p-2 gap-0.5',
@@ -198,6 +205,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', alDesplazar))
 
 // El aviso superior se muestra hasta que concluyen las Jornadas.
 const avisoJornadas = new Date() < new Date('2026-11-28T16:00:00-06:00')
+// Después, el de las constancias de las Jornadas, durante el primer trimestre.
+const avisoConstancias = new Date() < new Date('2027-03-01T00:00:00-06:00')
 
 // Estructura del documento «Página web de la FEACOMECH».
 const enlaces: NavigationMenuItem[] = [
@@ -237,7 +246,15 @@ const enlaces: NavigationMenuItem[] = [
 ]
 
 // En la barra de escritorio el escudo ya lleva al inicio y «Contacto» está arriba.
-const enlacesBarra = enlaces.filter(e => e.to !== '/' && e.to !== '/contacto')
+// Cada sección queda marcada también en sus subpáginas (p. ej. «Organización» en /federacion).
+const rutaDe = (to: unknown) => String(to ?? '').split(/[?#]/)[0]!
+const enSeccion = (to: unknown, ruta: string) => {
+  const r = rutaDe(to)
+  return r !== '/' && (ruta === r || ruta.startsWith(`${r}/`))
+}
+const enlacesBarra = computed(() => enlaces
+  .filter(e => e.to !== '/' && e.to !== '/contacto')
+  .map(e => ({ ...e, active: enSeccion(e.to, route.path) || !!e.children?.some(c => enSeccion(c.to, route.path)) })))
 
 const gruposPie = [
   { titulo: 'Organización', enlaces: [
