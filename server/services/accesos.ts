@@ -7,6 +7,7 @@ import type { RestablecerInput } from '../../shared/schemas/auth'
 import { auditar, type ContextoAuditoria } from '../utils/auditoria'
 import { hashContrasena } from '../utils/contrasenas'
 import { enviarCorreo, plantillaCorreo, urlPublica } from '../utils/correo'
+import { firmaInstitucional } from '../utils/firma-correo'
 import { prisma, type Tx } from '../utils/prisma'
 import { notificar } from './notificaciones'
 import { cerrarSesiones } from './sesiones'
@@ -58,7 +59,9 @@ export async function solicitarRecuperacion(email: string, ctx: ContextoAuditori
     para: email,
     asunto: 'Restablecer su contraseña',
     ...plantillaCorreo({
-      titulo: `Hola, ${u.nombre}`,
+      firma: await firmaInstitucional(),
+      titulo: 'Restablecimiento de contraseña',
+      saludo: `Estimado(a) ${u.nombre}:`,
       parrafos: [
         'Recibimos una solicitud para restablecer la contraseña de su cuenta en la plataforma FEACOMECH.',
         'El enlace es válido durante 30 minutos y sólo se puede usar una vez. Si usted no lo solicitó, ignore este mensaje: su contraseña no cambiará.',
@@ -87,9 +90,10 @@ export async function enviarInvitacion(usuarioId: string, ctx: ContextoAuditoria
   const enviado = await enviarCorreo({
     para: u.email,
     asunto: nueva ? 'Su acceso a la plataforma FEACOMECH' : 'Restablecimiento de su acceso a FEACOMECH',
-    ...plantillaCorreo(nueva
+    ...plantillaCorreo({ firma: await firmaInstitucional(), ...(nueva
       ? {
-          titulo: `Bienvenido(a), ${u.nombre}`,
+          titulo: 'Bienvenido(a) a la plataforma institucional',
+          saludo: `Estimado(a) ${u.nombre}:`,
           parrafos: [
             'La Federación de Asociaciones y Colegios Médicos del Estado de Chiapas creó su cuenta en la plataforma institucional.',
             `Para activarla, defina su contraseña con el siguiente enlace. Es válido durante 72 horas. Su usuario es su correo: ${u.email}.`,
@@ -97,13 +101,14 @@ export async function enviarInvitacion(usuarioId: string, ctx: ContextoAuditoria
           boton: { texto: 'Activar mi cuenta', url: enlaceDe(token) },
         }
       : {
-          titulo: `Hola, ${u.nombre}`,
+          titulo: 'Restablecimiento de su acceso',
+          saludo: `Estimado(a) ${u.nombre}:`,
           parrafos: [
             'Un administrador de la Federación generó un enlace para que defina una nueva contraseña.',
             'El enlace es válido durante 72 horas y sólo se puede usar una vez. Su contraseña actual sigue funcionando hasta que la cambie.',
           ],
           boton: { texto: 'Definir nueva contraseña', url: enlaceDe(token) },
-        }),
+        }) }),
   })
   return enviado ? { enviado: true as const } : { enviado: false as const, enlace: enlaceDe(token) }
 }

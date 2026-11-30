@@ -5,7 +5,8 @@ import type { atenderMensajeSchema, contactoSchema, mensajesQuery, vinculoSchema
 import { aFecha } from '../../shared/schemas/organizacion'
 import { IMAGENES, borrarDeDisco, guardarArchivo } from '../utils/almacen'
 import { auditar, type ContextoAuditoria } from '../utils/auditoria'
-import { enviarCorreo, plantillaCorreo } from '../utils/correo'
+import { enviarCorreo, plantillaCorreo, type Firma } from '../utils/correo'
+import { firmaInstitucional } from '../utils/firma-correo'
 import { prisma } from '../utils/prisma'
 import { notificar } from './notificaciones'
 import { usuariosConPermisoTotal } from './permisos'
@@ -86,20 +87,21 @@ export async function recibirMensaje(d: z.output<typeof contactoSchema>, ip: str
     }
   })
   // Acuse de recibo a quien escribió. Si el correo falla, el mensaje ya quedó guardado.
-  await enviarCorreo({ para: d.email, ...acuseContacto(d.nombre, d.asunto), asunto: 'Recibimos su mensaje · FEACOMECH' })
+  await enviarCorreo({ para: d.email, ...acuseContacto(d.nombre, d.asunto, await firmaInstitucional()), asunto: 'Recibimos su mensaje · FEACOMECH' })
 }
 
 /** Plazo que se promete en el acuse de recibo del formulario de contacto. */
 export const PLAZO_RESPUESTA_CONTACTO = 'un plazo máximo de 3 días hábiles'
 
-export function acuseContacto(nombre: string, asunto: string) {
+export function acuseContacto(nombre: string, asunto: string, firma?: Firma) {
   return plantillaCorreo({
-    titulo: `Gracias por comunicarse con la FEACOMECH, ${nombre}`,
+    titulo: 'Gracias por comunicarse con la FEACOMECH',
+    saludo: `Estimado(a) ${nombre}:`,
     parrafos: [
-      `Recibimos su mensaje con el asunto «${asunto}». Nuestro equipo lo revisará y recibirá una respuesta en ${PLAZO_RESPUESTA_CONTACTO} en este mismo correo.`,
-      'Si su consulta es urgente, puede llamarnos o visitarnos en los datos de contacto publicados en nuestro sitio.',
-      'Federación de Asociaciones y Colegios Médicos del Estado de Chiapas',
+      `Le confirmamos que hemos recibido su mensaje con el asunto «${asunto}». Su solicitud ha sido turnada al área correspondiente, y recibirá una respuesta en ${PLAZO_RESPUESTA_CONTACTO} en esta misma dirección de correo electrónico.`,
+      'Agradecemos su interés en la Federación y quedamos a sus órdenes para cualquier información adicional.',
     ],
+    firma,
   })
 }
 
