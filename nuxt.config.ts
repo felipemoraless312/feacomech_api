@@ -20,6 +20,8 @@ export default defineNuxtConfig({
       { name: 'Public Sans', provider: 'google', weights: [400, 500, 600, 700], global: true },
       // Títulos: Barlow, la misma familia de rótulos espaciados de la papelería oficial.
       { name: 'Barlow', provider: 'google', weights: [500, 600, 700, 800], global: true },
+      // Constancias de las Jornadas: la más cercana libre a Interstate, la letra del diseño oficial.
+      { name: 'Overpass', provider: 'google', weights: [700, 800, 900] },
     ],
   },
 

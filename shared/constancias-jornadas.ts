@@ -1,42 +1,61 @@
 // Textos de las constancias de las Jornadas 2026, según el tipo de participación.
+// La redacción sigue el diseño oficial (CONSTANCIAS.ai): sólo cambia el párrafo bajo el nombre.
 
-export type TipoParticipacion = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR'
+export type TipoParticipacion = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR' | 'ORGANIZADOR'
 
-export const PARTICIPACION: Record<TipoParticipacion, { documento: string, etiqueta: string, icono: string, frase: (detalle: string | null) => string }> = {
+/** Renglones del evento, tal como se cortan en el diseño. */
+const E = ['JORNADAS MÉDICAS FEACOMECH &', 'SIMPOSIO DE DERMATOLOGÍA 2026,', 'realizado el 26, 27 y 28 de noviembre del 2026 en', 'Tuxtla Gutiérrez, Chiapas.']
+const [E1, ...RESTO] = E
+const mayus = (d: string | null) => (d ?? '').trim().replace(/[.\s]+$/, '').toLocaleUpperCase('es-MX')
+
+/** `renglones`: el párrafo bajo el nombre, un elemento por renglón (los largos se parten solos). */
+export const PARTICIPACION: Record<TipoParticipacion, { documento: string, etiqueta: string, icono: string, renglones: (detalle: string | null) => string[] }> = {
   ASISTENTE: {
     documento: 'Constancia',
     etiqueta: 'Asistente',
     icono: 'i-lucide-user-check',
-    frase: () => 'por su asistencia a las',
+    renglones: () => ['por haber asistido a:', ...E],
   },
   PONENTE: {
-    documento: 'Reconocimiento',
+    documento: 'Constancia',
     etiqueta: 'Ponente',
     icono: 'i-lucide-mic',
-    frase: d => (d ? `por su valiosa participación como ponente con el tema «${d}» en las` : 'por su valiosa participación como ponente en las'),
+    renglones: () => ['por haber participado como PONENTE', `en las ${E1}`, ...RESTO],
   },
   TALLER: {
     documento: 'Constancia',
     etiqueta: 'Taller',
     icono: 'i-lucide-hand',
-    frase: d => (d ? `por haber acreditado el taller «${d}» en el marco de las` : 'por haber acreditado un taller en el marco de las'),
+    renglones: d => [d ? `por haber participado en el taller: ${mayus(d)}.` : 'por haber participado en un taller', `Impartido durante las ${E1}`, ...RESTO],
   },
   CARTEL: {
     documento: 'Constancia',
     etiqueta: 'Cartel científico',
     icono: 'i-lucide-presentation',
-    frase: d => (d ? `por la presentación del cartel científico «${d}» en las` : 'por la presentación de un cartel científico en las'),
+    renglones: d => [d ? `por haber presentado el cartel científico: ${mayus(d)},` : 'por haber presentado un cartel científico', `en las ${E1}`, ...RESTO],
   },
   COORDINADOR: {
-    documento: 'Reconocimiento',
+    documento: 'Constancia',
     etiqueta: 'Coordinación',
     icono: 'i-lucide-users',
-    frase: d => (d ? `por la coordinación académica del bloque «${d}» en las` : 'por su labor de coordinación académica en las'),
+    renglones: () => ['por haber participado como COORDINADOR', `en las ${E1}`, ...RESTO],
+  },
+  ORGANIZADOR: {
+    documento: 'Constancia',
+    etiqueta: 'Mesa directiva y organización',
+    icono: 'i-lucide-award',
+    renglones: () => ['por haber participado como', 'MIEMBRO DE LA MESA DIRECTIVA Y ORGANIZADOR', `de las ${E1}`, ...RESTO],
   },
 }
 
-/** Firmas de la constancia: Mesa Directiva, Bienio 2026 – 2028. */
-export const FIRMAS_JORNADAS = [
-  { nombre: 'Dra. Fanny Kramsky Soto', cargo: 'Presidenta' },
-  { nombre: 'Dra. María del Carmen Albores Guillén', cargo: 'Secretaria Técnica' },
-]
+/**
+ * QR del IESCH que trae el diseño oficial en algunas constancias (curso con aval académico).
+ * Va en su lugar original, a la derecha; el de validación de la FEACOMECH se mueve a la izquierda.
+ */
+export function qrIesch(tipo: TipoParticipacion, detalle: string | null): string | null {
+  const base = 'https://ieschiapas.edu.mx/medicina/cursos/'
+  if (tipo === 'ASISTENTE') return `${base}_3a.html`
+  if (tipo === 'TALLER' && /electrocardio/i.test(detalle ?? '')) return `${base}_1.html`
+  if (tipo === 'TALLER' && /acceso/i.test(detalle ?? '')) return `${base}_2.html`
+  return null
+}

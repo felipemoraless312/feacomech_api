@@ -1083,6 +1083,7 @@ enum TipoParticipacion {
   TALLER
   CARTEL
   COORDINADOR
+  ORGANIZADOR
 }
 
 /// Participación en un evento académico de la Federación con constancia descargable.

@@ -18,7 +18,7 @@ if (process.env.NODE_ENV === 'production') {
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) })
 const codigo = () => randomBytes(18).toString('base64url')
 
-type Tipo = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR'
+type Tipo = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR' | 'ORGANIZADOR'
 interface Fila { tipo: Tipo, nombre: string, correo?: string, detalle?: string, horas?: number }
 
 const actividades = PROGRAMA_2026.flatMap(d => d.actividades)
@@ -30,6 +30,7 @@ const filas: Fila[] = [
   { tipo: 'ASISTENTE', nombre: 'Luis Alberto Gómez Hernández (demo)', correo: 'luis.gomez@demo.feacomech.local', horas: 24 },
   { tipo: 'TALLER', nombre: 'Luis Alberto Gómez Hernández (demo)', correo: 'luis.gomez@demo.feacomech.local', detalle: 'Accesos Vasculares', horas: 2 },
   { tipo: 'ASISTENTE', nombre: 'Mariana López Cruz (demo)', correo: 'mariana.lopez@demo.feacomech.local', horas: 24 },
+  { tipo: 'ORGANIZADOR', nombre: 'Mariana López Cruz (demo)', correo: 'mariana.lopez@demo.feacomech.local' },
   // Ponentes del temario (una constancia por ponencia o taller impartido)
   ...actividades
     .filter(a => (a.tipo === 'ponencia' || a.tipo === 'taller') && a.ponente && !a.ponente.startsWith('Dermatólogos del'))

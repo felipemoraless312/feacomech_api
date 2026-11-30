@@ -1,6 +1,8 @@
-<!-- Constancia de participación en las VII Jornadas Académicas FEACOMECH 2026.
-     Carta horizontal con la identidad del cartel oficial. Se imprime o guarda como PDF;
-     el QR lleva a esta misma página, que confirma su autenticidad. -->
+<!-- Constancia de participación en las Jornadas Académicas FEACOMECH 2026.
+     Diseño oficial (CONSTANCIAS.ai): el fondo es la hoja de Illustrator sin el párrafo ni el
+     QR de muestra; encima van el nombre, el párrafo según el tipo, el QR real y el folio.
+     Las medidas están en puntos (pt) del archivo original: la hoja mide 792 × 612 pt (carta).
+     Se imprime o guarda como PDF; el QR lleva a esta misma página, que confirma su autenticidad. -->
 <template>
   <div v-if="c">
     <!-- Sello de verificación (sólo en pantalla) -->
@@ -18,75 +20,39 @@
 
     <!-- Escala para que la hoja quepa en pantallas pequeñas -->
     <div ref="contenedor" class="mx-auto overflow-hidden print:overflow-visible" :style="{ height: `${altoEscalado}px`, maxWidth: '11in' }">
-      <article class="hoja relative origin-top-left overflow-hidden bg-white text-[#1d1d2b] shadow-flotante print:shadow-none" :style="{ transform: `scale(${escala})` }">
-        <!-- Banda lateral con la identidad del cartel -->
-        <aside class="banda absolute inset-y-0 left-0 flex w-[2.9in] flex-col justify-between overflow-hidden px-8 py-10 text-white">
-          <svg class="pointer-events-none absolute -bottom-6 left-0 h-56 w-full text-white/25" viewBox="0 0 280 220" fill="none" aria-hidden="true">
-            <path v-for="k in 9" :key="k" :d="`M-10 ${60 + k * 16} C 60 ${30 + k * 16}, 130 ${100 + k * 16}, 200 ${55 + k * 16} S 280 ${40 + k * 16}, 300 ${60 + k * 16}`" stroke="currentColor" stroke-width="1.3" />
-          </svg>
-          <div class="relative">
-            <img src="/img/marca/escudo-512.png" alt="" class="h-28 w-auto drop-shadow-lg">
-            <p class="mt-5 text-[10px] font-bold uppercase leading-snug tracking-[0.18em] text-white/85">
-              Federación de Asociaciones y Colegios Médicos de Chiapas
-            </p>
-          </div>
-          <div class="relative">
-            <p class="text-[11px] font-bold uppercase tracking-[0.28em] text-white/80">{{ J.edicion }} edición</p>
-            <p class="mt-2 font-display text-[1.55rem] font-bold uppercase leading-[1.02] tracking-[0.16em]">Jornadas<br>Académicas<br>FEACOMECH</p>
-            <p class="mt-1 font-display text-lg font-bold uppercase italic leading-tight tracking-[0.06em] text-[#fcd5b5]">&amp; Simposio de<br>Dermatología</p>
-            <p class="mt-3 font-display text-4xl font-black tracking-[0.32em]">2026</p>
-            <div class="mt-3 h-[3px] w-24 bg-[#f4c9a5]" />
-            <p class="mt-3 text-[11px] leading-snug text-white/85">{{ J.bienio }}</p>
-          </div>
-        </aside>
+      <article class="hoja relative origin-top-left overflow-hidden bg-white shadow-flotante print:shadow-none" :style="{ transform: `scale(${escala})` }">
+        <img src="/jornadas/constancia-fondo.jpg" alt="" class="absolute inset-0 size-full select-none" draggable="false">
 
-        <!-- Cuerpo -->
-        <div class="absolute inset-y-0 left-[2.9in] right-0 flex flex-col px-14 pb-9 pt-12">
-          <div class="absolute inset-4 left-4 rounded-sm border border-[#1f2a6b]/15" aria-hidden="true" />
-
-          <header class="relative text-center">
-            <p class="text-[13px] font-semibold uppercase tracking-[0.22em] text-[#4a4a68]">
-              La Federación de Asociaciones y Colegios Médicos del Estado de Chiapas, A.C.
-            </p>
-            <p class="mt-1 text-xs italic text-[#6e6e80]">Por la dignificación y unión profesional</p>
-          </header>
-
-          <main class="relative flex flex-1 flex-col items-center justify-center text-center">
-            <p class="text-[13px] font-semibold uppercase tracking-[0.4em] text-[#6e6e80]">Otorga el presente</p>
-            <p class="mt-1 font-display text-[3.6rem] font-black uppercase leading-none tracking-[0.12em] text-[#1f2a6b]">{{ texto.documento }}</p>
-            <div class="mt-3 flex items-center gap-3" aria-hidden="true">
-              <span class="h-px w-16 bg-[#d96a22]" /><span class="size-1.5 rotate-45 bg-[#d96a22]" /><span class="h-px w-16 bg-[#d96a22]" />
-            </div>
-            <p class="mt-4 text-sm text-[#6e6e80]">a</p>
-            <p class="mt-1 max-w-[6.5in] font-display text-[2.35rem] font-bold leading-tight text-[#121530]">{{ c.nombre }}</p>
-            <p class="mt-5 max-w-[6.6in] text-[15px] leading-relaxed text-[#2c2c3e]">
-              {{ texto.frase(c.detalle) }}
-              <strong class="text-[#1f2a6b]">{{ J.edicion }} Jornadas Académicas FEACOMECH y Simposio de Dermatología 2026</strong>,
-              celebradas los días {{ J.fechas.replace(' de 2026', '') }} de 2026 en el {{ J.sede.nombre }}, Tuxtla Gutiérrez, Chiapas.
-            </p>
-            <p class="mt-3 text-sm font-semibold text-[#bd5418]">
-              Con valor curricular{{ c.horas ? ` · ${c.horas} horas` : '' }}
-            </p>
-          </main>
-
-          <footer class="relative grid grid-cols-[1fr_1fr_auto] items-end gap-8">
-            <div v-for="f in FIRMAS_JORNADAS" :key="f.nombre" class="text-center">
-              <div class="mx-auto mb-2 h-px w-52 bg-[#1d1d2b]/60" />
-              <p class="text-[13px] font-semibold">{{ f.nombre }}</p>
-              <p class="text-[11px] uppercase tracking-[0.14em] text-[#6e6e80]">{{ f.cargo }}</p>
-            </div>
-            <div class="flex items-end gap-3">
-              <div class="text-right text-[10px] leading-snug text-[#6e6e80]">
-                <p>Folio <strong class="text-[#1d1d2b]">{{ c.folio }}</strong></p>
-                <p>Verifique en</p>
-                <p class="max-w-36 break-all font-medium text-[#1f2a6b]">{{ c.url.replace(/^https?:\/\//, '') }}</p>
-              </div>
-              <!-- SVG generado en el servidor por la librería qrcode (sólo trazos). -->
-              <!-- eslint-disable-next-line vue/no-v-html -->
-              <div class="size-[0.95in] shrink-0" v-html="c.qr" />
-            </div>
-          </footer>
+        <!-- Nombre, sobre la línea negra del diseño (x 141.6–650.4 pt, y 332.5 pt) -->
+        <div class="absolute flex items-end justify-center text-center" style="left: 141.6pt; width: 508.8pt; top: 284pt; height: 46pt">
+          <h1 class="nombre leading-[1.02]" :style="{ fontSize: `${tamanoNombre}pt` }">{{ c.nombre }}</h1>
         </div>
+
+        <!-- Párrafo según el tipo de participación (y 347–429 pt en el diseño) -->
+        <div class="parrafo absolute text-center" :style="c.qrIesch ? 'left: 152pt; width: 488pt; top: 347pt' : 'left: 130pt; width: 532pt; top: 347pt'">
+          <p v-for="(r, i) in texto.renglones(c.detalle)" :key="i">{{ r }}</p>
+        </div>
+
+        <!-- Los QR son SVG generados en el servidor por la librería qrcode (sólo trazos). -->
+        <template v-if="c.qrIesch">
+          <!-- QR del IESCH del diseño oficial, en su lugar; el de la FEACOMECH, a la izquierda -->
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <div class="qr absolute bg-white" style="left: 662pt; top: 175pt; width: 108pt; height: 108pt; padding: 3pt" v-html="c.qrIesch" />
+          <div class="absolute text-center" style="left: 58pt; top: 352pt; width: 82pt">
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div class="qr mx-auto bg-white" style="width: 74pt; height: 74pt; padding: 2pt" v-html="c.qr" />
+            <p class="folio mt-[2pt]">Validación FEACOMECH</p>
+            <p class="folio">Folio {{ c.folio }}</p>
+          </div>
+        </template>
+        <template v-else>
+          <!-- QR de verificación de la FEACOMECH, en el lugar del QR del diseño -->
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <div class="qr absolute bg-white" style="left: 662pt; top: 175pt; width: 108pt; height: 108pt; padding: 3pt" v-html="c.qr" />
+          <p class="folio absolute text-center" style="left: 662pt; width: 108pt; top: 283pt">
+            Folio {{ c.folio }}
+          </p>
+        </template>
 
         <div v-if="c.revocadaEn" class="absolute inset-0 flex items-center justify-center">
           <p class="-rotate-12 rounded-lg border-4 border-red-600 bg-white/70 px-8 py-3 text-5xl font-bold uppercase text-red-600">Revocada</p>
@@ -97,14 +63,13 @@
 </template>
 
 <script setup lang="ts">
-import { JORNADAS_2026 as J } from '#shared/jornadas2026'
-import { FIRMAS_JORNADAS, PARTICIPACION, type TipoParticipacion } from '#shared/constancias-jornadas'
+import { PARTICIPACION, type TipoParticipacion } from '#shared/constancias-jornadas'
 
 definePageMeta({ layout: 'impresion' })
 
 interface Constancia {
   codigo: string, folio: string, tipo: TipoParticipacion, nombre: string, detalle: string | null, horas: number | null
-  emitidaEn: string, revocadaEn: string | null, motivoRevocacion: string | null, url: string, qr: string
+  emitidaEn: string, revocadaEn: string | null, motivoRevocacion: string | null, url: string, qr: string, qrIesch: string | null
 }
 const route = useRoute()
 const { data: c, error } = await useFetch<Constancia>(`/api/publico/jornadas/constancia/${route.params.codigo}`)
@@ -112,6 +77,12 @@ if (error.value) throw createError({ statusCode: 404, statusMessage: 'Constancia
 
 const texto = computed(() => PARTICIPACION[c.value!.tipo])
 useSeoMeta({ title: () => `${texto.value.documento} · ${c.value?.nombre ?? ''}`, robots: 'noindex' })
+
+// El nombre ocupa una línea sobre la línea negra; los nombres largos se reducen (o pasan a dos líneas).
+const tamanoNombre = computed(() => {
+  const n = c.value?.nombre.length ?? 0
+  return n <= 28 ? 26 : n <= 36 ? 22 : n <= 46 ? 18 : 16
+})
 
 // La hoja mide 11in (1056 px); en pantallas angostas se reduce para verse completa.
 const contenedor = ref<HTMLElement>()
@@ -135,10 +106,31 @@ function descargar() {
 
 <style scoped>
 .hoja { width: 11in; height: 8.5in; }
-.banda {
-  background: linear-gradient(170deg, #2b3a8f 0%, #4a4a8c 40%, #8a5a6e 70%, #d96a22 100%);
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
+.nombre {
+  font-family: 'Overpass', 'Barlow', sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: #2a4294;
+  text-wrap: balance;
+}
+.parrafo {
+  font-family: 'Overpass', 'Barlow', sans-serif;
+  font-weight: 700;
+  font-size: 16pt;
+  line-height: 16pt;
+  color: #1d1d1b;
+  text-wrap: balance;
+}
+.qr :deep(svg) { width: 100%; height: 100%; display: block; }
+.folio {
+  font-family: 'Overpass', 'Barlow', sans-serif;
+  font-weight: 700;
+  font-size: 7pt;
+  letter-spacing: 0.04em;
+  color: #2a4294;
+  background: #fff;
+  padding: 1pt 0 2pt;
 }
 @media print {
   @page { size: letter landscape; margin: 0; }

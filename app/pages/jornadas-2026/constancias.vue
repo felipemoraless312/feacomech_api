@@ -49,7 +49,7 @@
             v-revelar="i * 60"
             class="flex flex-col gap-4 rounded-lg bg-default p-5 ring-1 ring-default sm:flex-row sm:items-center"
           >
-            <span class="flex size-12 shrink-0 items-center justify-center rounded-md text-white" :class="r.tipo === 'PONENTE' || r.tipo === 'COORDINADOR' ? 'bg-acento-500' : 'bg-marca-800'">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-md text-white" :class="r.tipo === 'PONENTE' || r.tipo === 'COORDINADOR' || r.tipo === 'ORGANIZADOR' ? 'bg-acento-500' : 'bg-marca-800'">
               <UIcon :name="PARTICIPACION[r.tipo].icono" class="size-6" />
             </span>
             <div class="min-w-0 flex-1">
