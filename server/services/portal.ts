@@ -5,6 +5,7 @@ import type { atenderMensajeSchema, contactoSchema, mensajesQuery, vinculoSchema
 import { aFecha } from '../../shared/schemas/organizacion'
 import { IMAGENES, borrarDeDisco, guardarArchivo } from '../utils/almacen'
 import { auditar, type ContextoAuditoria } from '../utils/auditoria'
+import { enviarCorreo, plantillaCorreo } from '../utils/correo'
 import { prisma } from '../utils/prisma'
 import { notificar } from './notificaciones'
 import { usuariosConPermisoTotal } from './permisos'
@@ -83,6 +84,22 @@ export async function recibirMensaje(d: z.output<typeof contactoSchema>, ip: str
     for (const u of await usuariosConPermisoTotal(tx, 'contacto.ver')) {
       await notificar(tx, u.id, { tipo: 'CUENTA', titulo: 'Nuevo mensaje de contacto', cuerpo: `${d.nombre}: ${d.asunto}`, enlace: `/plataforma/mensajes?id=${m.id}` })
     }
+  })
+  // Acuse de recibo a quien escribió. Si el correo falla, el mensaje ya quedó guardado.
+  await enviarCorreo({ para: d.email, ...acuseContacto(d.nombre, d.asunto), asunto: 'Recibimos su mensaje · FEACOMECH' })
+}
+
+/** Plazo que se promete en el acuse de recibo del formulario de contacto. */
+export const PLAZO_RESPUESTA_CONTACTO = 'un plazo máximo de 3 días hábiles'
+
+export function acuseContacto(nombre: string, asunto: string) {
+  return plantillaCorreo({
+    titulo: `Gracias por comunicarse con la FEACOMECH, ${nombre}`,
+    parrafos: [
+      `Recibimos su mensaje con el asunto «${asunto}». Nuestro equipo lo revisará y recibirá una respuesta en ${PLAZO_RESPUESTA_CONTACTO} en este mismo correo.`,
+      'Si su consulta es urgente, puede llamarnos o visitarnos en los datos de contacto publicados en nuestro sitio.',
+      'Federación de Asociaciones y Colegios Médicos del Estado de Chiapas',
+    ],
   })
 }
 

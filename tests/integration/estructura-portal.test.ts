@@ -5,6 +5,7 @@ import {
 import { actualizarNoticia, crearNoticia, eliminarNoticia, guardarPortada, noticiaPublica, noticiasPublicas, transicionNoticia } from '../../server/services/noticias'
 import { crearOrganizacion } from '../../server/services/organizaciones'
 import { guardarVinculo, recibirMensaje, vinculosPublicos } from '../../server/services/portal'
+import { bandejaLocal } from '../../server/utils/correo'
 import { prisma } from '../../server/utils/prisma'
 import { nombramientoSchema, organoSchema, periodoSchema, cargoSchema } from '../../shared/schemas/estructura'
 import { organizacionCrearSchema } from '../../shared/schemas/organizacion'
@@ -172,5 +173,8 @@ describe('vinculación y contacto', () => {
     await recibirMensaje(contactoSchema.parse({ nombre: 'Ana', email: 'ana@correo.mx', asunto, mensaje: 'Quisiera información.', aceptaAviso: true }), '10.0.0.1')
     expect(await prisma.mensajeContacto.findFirst({ where: { asunto } })).toMatchObject({ estado: 'NUEVO', ip: '10.0.0.1' })
     expect(await prisma.notificacion.count({ where: { usuarioId: atiende.id, titulo: 'Nuevo mensaje de contacto' } })).toBe(1)
+    const acuse = bandejaLocal.findLast(c => c.para === 'ana@correo.mx')
+    expect(acuse?.texto).toContain('Gracias por comunicarse con la FEACOMECH')
+    expect(acuse?.texto).toContain(asunto)
   })
 })
