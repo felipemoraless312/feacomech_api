@@ -241,7 +241,16 @@
           <UButton :to="J.sede.mapa" target="_blank" icon="i-lucide-navigation" label="Cómo llegar" size="lg" />
         </div>
         <div class="overflow-hidden rounded-lg shadow-tarjeta ring-1 ring-default">
-          <iframe :src="J.sede.mapaEmbebido" title="Mapa de la sede: Polyforum Chiapas" class="aspect-[16/10] w-full" loading="lazy" referrerpolicy="no-referrer-when-downgrade" />
+          <!-- El mapa de Google sólo se carga a petición: hasta entonces Google no recibe nada (ver /politica-de-cookies). -->
+          <iframe v-if="mostrarMapa" :src="J.sede.mapaEmbebido" title="Mapa de la sede: Polyforum Chiapas" class="aspect-[16/10] w-full" referrerpolicy="no-referrer-when-downgrade" />
+          <div v-else class="flex aspect-[16/10] w-full flex-col items-center justify-center gap-3 bg-elevated/60 p-6 text-center">
+            <UIcon name="i-lucide-map" class="size-8 text-marca-400" />
+            <p class="max-w-sm text-sm leading-relaxed text-muted">
+              El mapa lo proporciona Google. Al mostrarlo, Google puede usar sus propias cookies.
+              <NuxtLink to="/politica-de-cookies" class="font-medium text-primary underline-offset-4 hover:underline">Más información</NuxtLink>
+            </p>
+            <UButton label="Mostrar mapa" icon="i-lucide-map-pin" color="neutral" variant="outline" @click="mostrarMapa = true" />
+          </div>
         </div>
       </UContainer>
     </section>
@@ -335,6 +344,8 @@
 <script setup lang="ts">
 import { JORNADAS_2026 as J, pesos } from '#shared/jornadas2026'
 import { PONENTES_INVITADOS, PROGRAMA_2026, ponenciasDe, type Actividad } from '#shared/jornadas2026-programa'
+
+const mostrarMapa = ref(false)
 import { DIAS_JORNADAS } from '#shared/registro-jornadas'
 
 const NuxtLink = resolveComponent('NuxtLink')

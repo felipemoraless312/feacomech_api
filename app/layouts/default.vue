@@ -143,6 +143,9 @@
           <NuxtLink to="/aviso-de-privacidad" class="hover:text-muted">
             Aviso de privacidad
           </NuxtLink>
+          <NuxtLink to="/politica-de-cookies" class="hover:text-muted">
+            Política de cookies
+          </NuxtLink>
         </span>
       </UContainer>
     </footer>

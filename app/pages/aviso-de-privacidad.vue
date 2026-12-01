@@ -52,6 +52,9 @@
             </li>
           </ul>
           <p v-for="(p, k) in s.despues ?? []" :key="`d${k}`" class="justificado mt-4 text-[16px] leading-relaxed text-toned">{{ p }}</p>
+          <NuxtLink v-if="s.enlace" :to="s.enlace.to" class="mt-4 inline-flex items-center gap-1 text-[16px] font-medium text-primary underline-offset-4 hover:underline">
+            {{ s.enlace.label }} <UIcon name="i-lucide-arrow-right" class="size-4" />
+          </NuxtLink>
         </section>
       </article>
 
@@ -78,7 +81,7 @@
 <script setup lang="ts">
 useSeoMeta({ title: 'Aviso de privacidad', robots: 'noindex' })
 
-const ACTUALIZADO = '27 de noviembre de 2026'
+const ACTUALIZADO = '1 de diciembre de 2026'
 
 const { data: institucion } = await useInstitucion()
 const nombre = computed(() => institucion.value?.nombre ?? 'la Federación')
@@ -91,7 +94,7 @@ const RESUMEN = [
   { icono: 'i-lucide-user-check', t: 'Usted decide', d: 'Puede consultar, corregir o retirar sus datos y su consentimiento.' },
 ]
 
-interface Seccion { id: string, titulo: string, parrafos?: string[], lista?: { t?: string, d: string }[], despues?: string[] }
+interface Seccion { id: string, titulo: string, parrafos?: string[], lista?: { t?: string, d: string }[], despues?: string[], enlace?: { to: string, label: string } }
 
 const secciones = computed<Seccion[]>(() => [
   {
@@ -161,9 +164,10 @@ const secciones = computed<Seccion[]>(() => [
     id: 'cookies',
     titulo: 'Cookies y almacenamiento en su navegador',
     parrafos: [
-      'La plataforma usa únicamente una cookie técnica para mantener su sesión iniciada y otra para recordar el tema claro u oscuro. En el muro, su navegador guarda localmente el nombre que escribió y las publicaciones que le gustaron, sólo para su comodidad.',
-      'No usamos cookies de publicidad ni de rastreo de terceros.',
+      'El sitio y la plataforma usan únicamente cookies y almacenamiento técnicos: los necesarios para mantener su sesión iniciada, proteger el acceso a la plataforma y recordar preferencias como el tema claro u oscuro. En el muro y en el registro de asistencia de las Jornadas, su navegador guarda localmente algunos datos sólo para su comodidad, como el nombre con que firma o su pase de asistencia.',
+      'No usamos cookies de publicidad, de analítica ni de rastreo. Los mapas de Google y de OpenStreetMap que aparecen en algunas páginas se rigen por las políticas de esos proveedores; el de Google sólo se carga si usted lo solicita.',
     ],
+    enlace: { to: '/politica-de-cookies', label: 'Consulte el detalle de cada cookie, su finalidad y su duración en la Política de cookies' },
   },
   {
     id: 'cambios',

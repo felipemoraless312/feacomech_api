@@ -4,6 +4,9 @@
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <ClientOnly>
+      <SitioAvisoCookies />
+    </ClientOnly>
   </UApp>
 </template>
 

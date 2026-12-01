@@ -7,7 +7,7 @@ const FIJAS = [
   '/', '/organizacion', '/federacion', '/expresidentes', '/admision', '/beneficios', '/directorio',
   '/directorio/mesa-directiva', '/directorio/consejo-consultivo', '/directorio/profesionales',
   '/vinculacion', '/noticias', '/eventos', '/documentos', '/constancias', '/contacto',
-  '/jornadas-2026', '/aviso-de-privacidad', '/desarrollo',
+  '/jornadas-2026', '/aviso-de-privacidad', '/politica-de-cookies', '/desarrollo',
 ]
 
 const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
