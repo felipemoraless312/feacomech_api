@@ -4,46 +4,40 @@
 
 export const DESARROLLADOR = {
   nombre: 'Ing. Luis Felipe Morales Gutiérrez',
-  cargo: 'CEO de Numma · Ingeniero Biomédico',
+  /** Línea corta (tarjeta en /contacto). */
+  cargo: 'Ingeniero Biomédico · CEO de Numma',
+  /** Titular bajo el nombre en /desarrollo. */
+  titulo: 'Ingeniero Biomédico · Director general de Numma',
   foto: '/img/personas/luis-felipe-morales-gutierrez-rostro.jpg',
   retrato: '/img/personas/luis-felipe-morales-gutierrez.jpg',
   recorte: '/img/personas/recortes/luis-felipe-morales-gutierrez.webp?v=2',
-  /** Resumen profesional (párrafos), en el mismo estilo que las reseñas de la mesa directiva. */
+  /** Datos generales, bajo el retrato. */
+  ficha: [
+    { etiqueta: 'Profesión', valor: 'Ingeniero Biomédico' },
+    { etiqueta: 'Formación', valor: 'Universidad Politécnica de Chiapas' },
+    { etiqueta: 'Especialidad', valor: 'Telecomunicaciones' },
+    { etiqueta: 'Cargo actual', valor: 'Director general (CEO) de Numma' },
+    { etiqueta: 'Residencia', valor: 'Chiapas, México' },
+  ],
+  /** Semblanza (párrafos): primero lo biomédico y hospitalario, luego lo empresarial. */
   resumen: [
-    'Ingeniero biomédico y CEO de Numma, empresa de tecnología clínica y telecomunicaciones. Su trabajo se distingue por unir la ingeniería biomédica, el desarrollo de software y la infraestructura tecnológica en soluciones que acercan la tecnología a la atención de la salud.',
-    'Es ingeniero biomédico por la Universidad Politécnica de Chiapas. Cuenta con experiencia en infraestructura y arquitectura de redes, cableado estructurado certificado y sistemas de videovigilancia IP para sedes corporativas, así como en el mantenimiento de equipo médico crítico en entornos hospitalarios. Tiene además experiencia docente a nivel licenciatura en ingeniería biomédica y tecnología.',
-    'Al frente de Numma desarrolla plataformas de gestión clínica y administrativa para consultorios, clínicas, hospitales e instituciones, entre ellas expediente clínico electrónico, facturación electrónica y control de accesos. Trabaja con protocolos de interoperabilidad clínica HL7 y en la migración e integración de datos de equipos médicos a plataformas digitales, y ofrece un servicio integral que abarca la asesoría, la instalación, el mantenimiento y el soporte técnico.',
-    'Es creador del maletín de telesalud BioKit Rural, desarrolló la plataforma de registro de la Carrera del Día del Médico en Chiapas y participa en campañas de mastografía en conjunto con CEPREC. Para la FEACOMECH diseñó y desarrolló el portal institucional y la plataforma de afiliados, incluida la infraestructura y la seguridad del servidor que la aloja.',
+    'Ingeniero biomédico por la Universidad Politécnica de Chiapas, con especialidad en telecomunicaciones. Su ejercicio profesional se centra en la ingeniería clínica: el mantenimiento de la tecnología médica, su integración a los sistemas de información en salud y la infraestructura que la sostiene.',
+    'En el ámbito hospitalario ha atendido el mantenimiento de equipo médico crítico y trabaja en la integración de los datos de equipos médicos a plataformas digitales con el estándar de interoperabilidad clínica HL7. Su especialidad en telecomunicaciones complementa esta labor: diseña arquitecturas de red, instala cableado estructurado certificado y pone en operación sistemas de videovigilancia IP con monitoreo centralizado, experiencia que ha aplicado en sedes corporativas.',
+    'Como director general (CEO) de Numma, empresa de tecnología clínica y telecomunicaciones, encabeza el desarrollo de soluciones para consultorios, clínicas, hospitales e instituciones de salud: expediente clínico electrónico, facturación electrónica y control de accesos, con un modelo de servicio que abarca la asesoría, la implementación, el mantenimiento y el soporte técnico. Ha ejercido además la docencia a nivel licenciatura en ingeniería biomédica y tecnología.',
   ],
-  /** Áreas en las que desarrolla tecnología (a partir del catálogo de Numma y su experiencia). */
+  /** Áreas de trabajo, de la más afín al perfil a la más general. */
   especialidades: [
-    {
-      icono: 'i-lucide-file-heart',
-      titulo: 'Software clínico y administrativo',
-      texto: 'Expediente clínico electrónico, agenda y recetas; punto de venta con roles y cortes de caja; facturación electrónica CFDI 4.0; y control de accesos del personal.',
-    },
-    {
-      icono: 'i-lucide-monitor-smartphone',
-      titulo: 'Plataformas y sitios web',
-      texto: 'Portales institucionales, plataformas con usuarios, roles y permisos, registro de eventos y sitios adaptables a celular, tableta y computadora.',
-    },
-    {
-      icono: 'i-lucide-network',
-      titulo: 'Infraestructura y telecomunicaciones',
-      texto: 'Arquitectura de redes, cableado estructurado certificado a nivel corporativo, servidores y sistemas de videovigilancia IP con monitoreo centralizado.',
-    },
-    {
-      icono: 'i-lucide-heart-pulse',
-      titulo: 'Ingeniería biomédica e interoperabilidad',
-      texto: 'Protocolos HL7 y migración de datos de equipos médicos a plataformas digitales; mantenimiento de equipo médico crítico, telesalud para zonas rurales y procesamiento de imágenes biomédicas.',
-    },
+    { titulo: 'Ingeniería clínica y hospitalaria', texto: 'Mantenimiento de equipo médico crítico en entornos hospitalarios, integración de datos de equipos médicos a plataformas digitales e interoperabilidad clínica con HL7.' },
+    { titulo: 'Sistemas de información en salud', texto: 'Expediente clínico electrónico con agenda y recetas, telesalud, procesamiento de imágenes biomédicas y plataformas para instituciones de salud.' },
+    { titulo: 'Telecomunicaciones e infraestructura', texto: 'Arquitectura de redes de datos, cableado estructurado certificado, videovigilancia IP con monitoreo centralizado, servidores y su seguridad.' },
+    { titulo: 'Dirección y servicios empresariales', texto: 'Dirección de Numma; facturación electrónica CFDI 4.0, punto de venta y control de accesos para clínicas y empresas; asesoría, implementación, mantenimiento y soporte técnico.' },
   ],
-  /** Proyectos destacados, con enlace a una fuente cuando la hay. */
+  /** Proyectos, con enlace a una fuente cuando la hay. */
   proyectos: [
-    { titulo: 'Plataforma digital de la FEACOMECH', texto: 'Portal institucional, plataforma de afiliados, credencial digital y constancias verificables.' },
     { titulo: 'BioKit Rural', texto: 'Maletín de telesalud que envía el expediente clínico a médicos especialistas para consulta a distancia.', enlace: 'https://alertachiapas.com/2026/04/23/jovenes-crean-dispositivo-para-facilitar-el-diagnostico-medico/', fuente: 'Alerta Chiapas' },
-    { titulo: 'Carrera del Día del Médico', texto: 'Plataforma de registro de participantes para la Carrera del Día del Médico, evento que se realiza en Chiapas.' },
     { titulo: 'Campañas de mastografía', texto: 'Participación en campañas de detección oportuna de cáncer de mama, en conjunto con CEPREC.' },
+    { titulo: 'Plataforma digital de la FEACOMECH', texto: 'Portal institucional y plataforma de afiliados de la Federación, con credencial digital y constancias verificables. Incluye la infraestructura y la seguridad del servidor que la aloja.' },
+    { titulo: 'Carrera del Día del Médico', texto: 'Plataforma de registro de participantes para la Carrera del Día del Médico en Chiapas.' },
   ],
   /**
    * Contacto profesional. Va en partes para que no aparezca completo en el HTML del servidor
