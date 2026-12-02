@@ -90,52 +90,64 @@
       <img src="/img/marca/escudo-512.png" alt="" aria-hidden="true" class="pointer-events-none absolute -right-24 bottom-0 -z-10 w-[26rem] opacity-[0.06]">
 
       <!-- Llamado a la afiliación -->
-      <UContainer class="pt-14 sm:pt-16">
-        <div v-revelar.escala class="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-marca-600 via-marca-500 to-acento-500 p-8 text-white shadow-flotante sm:p-10">
+      <UContainer class="pt-8 sm:pt-16">
+        <div v-revelar.escala class="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-marca-600 via-marca-500 to-acento-500 p-5 text-white shadow-flotante sm:p-10">
           <MarcaRed class="girar-lento pointer-events-none absolute -right-28 -top-36 -z-10 size-[26rem] text-white/15" />
-          <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div class="flex flex-col gap-4 sm:gap-6 md:flex-row md:items-center md:justify-between">
             <div>
-              <p class="font-display text-sm font-semibold uppercase tracking-[0.22em] text-white/80">
+              <p class="hidden font-display text-sm font-semibold uppercase tracking-[0.22em] text-white/80 sm:block">
                 Por la dignificación y unión profesional
               </p>
-              <p class="mt-2 max-w-xl font-display text-2xl font-semibold leading-snug sm:text-3xl">
+              <p class="max-w-xl font-display text-lg font-semibold leading-snug sm:mt-2 sm:text-3xl">
                 Sume a su colegio a la red médica de Chiapas.
               </p>
             </div>
-            <div class="flex flex-wrap gap-3">
-              <UButton to="/admision" label="Proceso de admisión" trailing-icon="i-lucide-arrow-right" size="lg" class="boton-brillo rounded-full bg-white px-5 text-marca-700 shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-white" />
-              <UButton to="/beneficios" label="Beneficios" size="lg" class="rounded-full bg-white/15 px-5 text-white ring-1 ring-white/40 backdrop-blur hover:bg-white/25" />
+            <div class="flex flex-wrap gap-2 sm:gap-3">
+              <UButton to="/admision" label="Proceso de admisión" trailing-icon="i-lucide-arrow-right" size="lg" class="boton-brillo rounded-full bg-white px-5 text-marca-700 shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-white max-sm:px-4 max-sm:py-2 max-sm:text-sm" />
+              <UButton to="/beneficios" label="Beneficios" size="lg" class="rounded-full bg-white/15 px-5 text-white ring-1 ring-white/40 backdrop-blur hover:bg-white/25 max-sm:px-4 max-sm:py-2 max-sm:text-sm" />
             </div>
           </div>
         </div>
       </UContainer>
 
-      <UContainer class="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
-        <div class="space-y-4">
+      <UContainer class="grid py-6 sm:grid-cols-2 sm:gap-10 sm:py-14 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <div class="mb-4 space-y-3 sm:mb-0 sm:space-y-4">
           <div class="flex items-center gap-3">
-            <span class="rounded-xl bg-white p-1.5 shadow-tarjeta ring-1 ring-marca-100"><img src="/img/marca/escudo-160.png" alt="" class="h-14 w-auto" width="138" height="160"></span>
-            <span class="font-display text-2xl font-bold tracking-[0.06em] text-marca-800 dark:text-white">FEACOMECH</span>
+            <span class="rounded-xl bg-white p-1 shadow-tarjeta ring-1 ring-marca-100 sm:p-1.5"><img src="/img/marca/escudo-160.png" alt="" class="h-10 w-auto sm:h-14" width="138" height="160"></span>
+            <span class="flex flex-col">
+              <span class="font-display text-xl font-bold tracking-[0.06em] text-marca-800 sm:text-2xl dark:text-white">FEACOMECH</span>
+              <a v-if="institucion?.facebook" :href="institucion.facebook" target="_blank" rel="noopener" class="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-marca-700 hover:underline sm:hidden dark:text-white">
+                <UIcon name="i-lucide-facebook" class="size-3.5" /> Síganos en Facebook
+              </a>
+            </span>
           </div>
-          <p class="max-w-xs text-sm leading-relaxed text-muted">
+          <p class="max-w-xs text-xs leading-relaxed text-muted sm:text-sm">
             {{ institucion?.nombre ?? 'Federación de Asociaciones y Colegios Médicos del Estado de Chiapas' }}
           </p>
-          <a v-if="institucion?.facebook" :href="institucion.facebook" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-marca-700 shadow-sm ring-1 ring-marca-100 transition-all hover:-translate-y-0.5 hover:shadow-tarjeta dark:bg-white/10 dark:text-white dark:ring-white/10">
+          <a v-if="institucion?.facebook" :href="institucion.facebook" target="_blank" rel="noopener" class="hidden items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-marca-700 shadow-sm ring-1 ring-marca-100 transition-all hover:-translate-y-0.5 hover:shadow-tarjeta sm:inline-flex dark:bg-white/10 dark:text-white dark:ring-white/10">
             <UIcon name="i-lucide-facebook" class="size-4" /> Síganos en Facebook
           </a>
         </div>
-        <nav v-for="g in gruposPie" :key="g.titulo" class="space-y-3 text-sm" :aria-label="g.titulo">
-          <p class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-acento-600 dark:text-acento-300">
+        <!-- En el celular cada grupo se pliega; desde sm se muestran todos abiertos -->
+        <nav v-for="g in gruposPie" :key="g.titulo" class="border-t border-default text-sm sm:space-y-3 sm:border-0" :aria-label="g.titulo">
+          <button type="button" class="flex w-full items-center justify-between py-3 sm:hidden" :aria-expanded="grupoAbierto === g.titulo" @click="grupoAbierto = grupoAbierto === g.titulo ? null : g.titulo">
+            <span class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-acento-600 dark:text-acento-300">{{ g.titulo }}</span>
+            <UIcon name="i-lucide-chevron-down" class="size-4 text-muted transition-transform" :class="{ 'rotate-180': grupoAbierto === g.titulo }" />
+          </button>
+          <p class="hidden font-display text-xs font-semibold uppercase tracking-[0.18em] text-acento-600 sm:block dark:text-acento-300">
             {{ g.titulo }}
           </p>
-          <NuxtLink v-for="e in g.enlaces" :key="e.to" :to="e.to" class="block w-fit text-muted transition-colors hover:text-marca-700 dark:hover:text-white">
-            <span class="subrayado">{{ e.label }}</span>
-          </NuxtLink>
+          <div :class="grupoAbierto === g.titulo ? 'grid' : 'hidden'" class="grid-cols-2 gap-x-4 gap-y-2.5 pb-4 sm:block sm:space-y-3 sm:pb-0">
+            <NuxtLink v-for="e in g.enlaces" :key="e.to" :to="e.to" class="block w-fit text-muted transition-colors hover:text-marca-700 dark:hover:text-white">
+              <span class="subrayado">{{ e.label }}</span>
+            </NuxtLink>
+          </div>
         </nav>
       </UContainer>
 
-      <UContainer class="flex flex-wrap items-center justify-between gap-3 border-t border-default py-5 text-xs text-dimmed">
+      <UContainer class="flex flex-col gap-2 border-t border-default py-4 text-[11px] leading-relaxed text-dimmed sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:py-5 sm:text-xs">
         <span>© {{ new Date().getFullYear() }} {{ institucion?.siglas ?? 'FEACOMECH' }}<template v-if="contacto"> · {{ contacto }}</template></span>
-        <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4">
           <NuxtLink to="/desarrollo" class="group inline-flex items-center gap-1 hover:text-muted">
             <UIcon name="i-lucide-code-xml" class="size-3.5 transition-colors group-hover:text-acento-500" />
             Desarrollo web: Ing. Luis Felipe Morales · Numma
@@ -258,6 +270,10 @@ const enSeccion = (to: unknown, ruta: string) => {
 const enlacesBarra = computed(() => enlaces
   .filter(e => e.to !== '/')
   .map(e => ({ ...e, ...(enSeccion(e.to, route.path) || e.children?.some(c => enSeccion(c.to, route.path)) ? { active: true, class: 'text-marca-800! before:bg-marca-100/70! dark:text-white! dark:before:bg-white/10!' } : {}) })))
+
+// Grupo del pie desplegado en el celular (en pantallas mayores se ven todos).
+const grupoAbierto = ref<string | null>(null)
+watch(() => route.path, () => { grupoAbierto.value = null })
 
 const gruposPie = [
   { titulo: 'Organización', enlaces: [
