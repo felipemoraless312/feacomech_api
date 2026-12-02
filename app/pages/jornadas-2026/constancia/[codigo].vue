@@ -14,13 +14,16 @@
       <div v-else class="flex flex-wrap items-center gap-3 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
         <UIcon name="i-lucide-shield-check" class="size-5 shrink-0 text-emerald-600" />
         <p class="flex-1"><strong>Documento auténtico</strong> emitido por la FEACOMECH · Folio {{ c.folio }}</p>
-        <UButton icon="i-lucide-download" label="Descargar PDF" size="sm" @click="descargar" />
+        <UButton icon="i-lucide-download" :label="generando ? 'Generando PDF…' : 'Descargar PDF'" :loading="generando" size="sm" @click="descargar" />
       </div>
+      <p v-if="errorPdf" class="mt-2 text-sm text-red-700">
+        {{ errorPdf }}
+      </p>
     </div>
 
     <!-- Escala para que la hoja quepa en pantallas pequeñas -->
     <div ref="contenedor" class="mx-auto overflow-hidden print:overflow-visible" :style="{ height: `${altoEscalado}px`, maxWidth: '11in' }">
-      <article class="hoja relative origin-top-left overflow-hidden bg-white shadow-flotante print:shadow-none" :style="{ transform: `scale(${escala})` }">
+      <article ref="hoja" class="hoja relative origin-top-left overflow-hidden bg-white shadow-flotante print:shadow-none" :style="{ transform: `scale(${escala})` }">
         <img src="/jornadas/constancia-fondo.jpg" alt="" class="absolute inset-0 size-full select-none" draggable="false">
 
         <!-- Nombre, sobre la línea negra del diseño (x 141.6–650.4 pt, y 332.5 pt) -->
@@ -98,9 +101,34 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('resize', ajustar))
 
-// "Descargar PDF": el diálogo de impresión del navegador con la hoja ya en tamaño carta.
-function descargar() {
-  window.print()
+// "Descargar PDF": archivo PDF carta horizontal (792 × 612 pt) generado en el navegador.
+// No usa el diálogo de impresión: en el celular ése ignora @page y sale en A4 o vertical.
+// La hoja se captura sin la escala de pantalla a 2.5×, la resolución del fondo (2640 × 2040 px).
+const hoja = ref<HTMLElement>()
+const generando = ref(false)
+const errorPdf = ref('')
+async function descargar() {
+  if (!hoja.value || generando.value) return
+  generando.value = true
+  errorPdf.value = ''
+  try {
+    const [{ domToJpeg }, { jsPDF }] = await Promise.all([import('modern-screenshot'), import('jspdf')])
+    await document.fonts.ready
+    const opciones = { width: 1056, height: 816, scale: 2.5, quality: 0.92, backgroundColor: '#ffffff', style: { transform: 'none', boxShadow: 'none' } }
+    // Safari a veces omite imágenes y fuentes en la primera captura: se descarta la primera.
+    if (/iP(hone|ad|od)|Safari/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)) await domToJpeg(hoja.value, opciones)
+    const imagen = await domToJpeg(hoja.value, opciones)
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter', compress: true })
+    pdf.setProperties({ title: `Constancia ${c.value!.folio} · ${c.value!.nombre}`, author: 'FEACOMECH' })
+    pdf.addImage(imagen, 'JPEG', 0, 0, 792, 612)
+    pdf.save(`Constancia FEACOMECH ${c.value!.folio}.pdf`)
+  }
+  catch {
+    errorPdf.value = 'No se pudo generar el PDF en este dispositivo. Intente de nuevo o use «Imprimir o guardar como PDF».'
+  }
+  finally {
+    generando.value = false
+  }
 }
 </script>
 
