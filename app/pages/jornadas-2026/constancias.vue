@@ -34,17 +34,23 @@
             size="xl"
             variant="none"
             placeholder="Correo de registro o folio"
-            class="flex-1"
-            type="search"
+            class="w-full sm:flex-1"
+            type="text"
             inputmode="email"
+            enterkeyhint="search"
             autocomplete="email"
             autocapitalize="off"
             spellcheck="false"
             aria-label="Correo de registro o folio"
-            :ui="{ trailing: 'pe-1' }"
+            :ui="{
+              root: 'w-full',
+              base: 'min-w-0 bg-transparent text-base text-marca-950 placeholder:text-marca-900/45 dark:text-marca-950',
+              leadingIcon: 'text-marca-700',
+              trailing: 'pe-1',
+            }"
           >
             <template v-if="consulta" #trailing>
-              <UButton icon="i-lucide-x" color="neutral" variant="link" size="sm" aria-label="Borrar" @click="limpiar" />
+              <UButton icon="i-lucide-x" color="neutral" variant="link" size="sm" aria-label="Borrar" class="text-marca-700 hover:text-marca-950" @click="limpiar" />
             </template>
           </UInput>
           <UButton type="submit" label="Buscar" icon="i-lucide-search" size="xl" :loading="cargando" :disabled="!consulta.trim()" class="mt-2 w-full justify-center bg-acento-500 px-6 text-white hover:bg-acento-600 disabled:bg-acento-500/60 sm:mt-0 sm:w-auto" />
