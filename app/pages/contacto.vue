@@ -35,30 +35,14 @@
         <!-- Quién desarrolló la plataforma -->
         <NuxtLink
           to="/desarrollo"
-          class="elevar group relative block overflow-hidden rounded-2xl bg-gradient-to-br from-marca-50 via-default to-acento-50 p-5 shadow-tarjeta ring-1 ring-default dark:from-marca-950 dark:via-default dark:to-marca-950"
+          class="group flex items-center gap-3 border-t border-default pt-4 text-sm text-muted transition-colors hover:text-highlighted"
         >
-          <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-acento-600 dark:text-acento-400">
-            <UIcon name="i-lucide-code-xml" class="size-3.5" />
-            Desarrollo de la plataforma
-          </p>
-          <div class="mt-3 flex items-center gap-4">
-            <FotoPerfil :src="DESARROLLADOR.foto" nombre="Luis Felipe Morales Gutiérrez" class="size-16 shrink-0 ring-2 ring-white transition-transform duration-500 group-hover:scale-105 dark:ring-marca-900" />
-            <div class="min-w-0">
-              <p class="font-display text-lg font-semibold leading-snug text-highlighted">
-                {{ DESARROLLADOR.nombre }}
-              </p>
-              <p class="text-sm text-toned">
-                {{ DESARROLLADOR.cargo }}
-              </p>
-            </div>
-          </div>
-          <p class="mt-3 text-sm leading-relaxed text-muted">
-            Diseñó y desarrolló este portal y la plataforma de afiliados de la Federación.
-          </p>
-          <span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">
-            Conozca su perfil
-            <UIcon name="i-lucide-arrow-right" class="size-4 transition-transform group-hover:translate-x-1" />
+          <FotoPerfil :src="DESARROLLADOR.foto" nombre="Luis Felipe Morales Gutiérrez" class="size-8 shrink-0 opacity-90 grayscale-[30%] transition group-hover:opacity-100 group-hover:grayscale-0" />
+          <span class="min-w-0 flex-1 leading-snug">
+            <span class="block text-xs text-dimmed">Desarrollo de la plataforma</span>
+            Ing. Felipe Morales · Numma
           </span>
+          <UIcon name="i-lucide-arrow-up-right" class="size-4 shrink-0 text-dimmed transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-highlighted" />
         </NuxtLink>
       </div>
 
