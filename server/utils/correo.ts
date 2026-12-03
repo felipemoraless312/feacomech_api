@@ -41,11 +41,16 @@ export function urlPublica(ruta: string): string {
 
 /** Envía el correo. Devuelve `false` si no hay SMTP configurado o si el envío falló. */
 export async function enviarCorreo(c: Correo): Promise<boolean> {
+  return (await enviarCorreoConDetalle(c)).ok
+}
+
+/** Como `enviarCorreo`, pero con el motivo del fallo (respuesta del servidor de correo). */
+export async function enviarCorreoConDetalle(c: Correo): Promise<{ ok: true } | { ok: false, error: string }> {
   if (!smtpConfigurado()) {
     bandejaLocal.push(c)
     if (bandejaLocal.length > 50) bandejaLocal.shift()
     if (!process.env.VITEST) console.info(`[correo sin SMTP] Para: ${c.para} · ${c.asunto}\n${c.texto}`)
-    return false
+    return { ok: false, error: 'El correo saliente (SMTP) no está configurado en el servidor.' }
   }
   try {
     await obtenerTransporte().sendMail({
@@ -55,11 +60,12 @@ export async function enviarCorreo(c: Correo): Promise<boolean> {
       html: c.html,
       text: c.texto,
     })
-    return true
+    return { ok: true }
   }
   catch (e) {
-    console.error('[correo] No se pudo enviar:', (e as Error).message)
-    return false
+    const error = (e as Error).message
+    console.error('[correo] No se pudo enviar:', error)
+    return { ok: false, error }
   }
 }
 

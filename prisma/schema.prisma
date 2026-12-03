@@ -1086,6 +1086,34 @@ enum TipoParticipacion {
   ORGANIZADOR
 }
 
+enum EstadoEnvioConstancia {
+  EN_COLA
+  ENVIANDO
+  ENVIADO
+  ERROR
+}
+
+/// Envío por correo de las constancias de un evento: un renglón por destinatario (correo).
+/// Quien no tiene renglón aún no se ha enviado (pendiente). Lo procesa el servidor en segundo plano.
+model EnvioConstancia {
+  id            String                @id @default(uuid(7)) @db.Uuid
+  eventoSlug    String
+  /// En minúsculas y sin espacios.
+  correo        String
+  estado        EstadoEnvioConstancia
+  intentos      Int                   @default(0)
+  /// Respuesta del servidor de correo cuando falla.
+  error         String?
+  /// Folios incluidos en el último correo enviado.
+  folios        String[]              @default([])
+  enviadoEn     DateTime?
+  encoladoEn    DateTime?
+  actualizadoEn DateTime              @updatedAt
+
+  @@unique([eventoSlug, correo])
+  @@index([estado, encoladoEn])
+}
+
 /// Participación en un evento académico de la Federación con constancia descargable.
 /// A diferencia de Inscripcion/Constancia, no exige cuenta: se busca por correo o folio.
 model ParticipacionEvento {
