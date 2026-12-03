@@ -50,7 +50,10 @@
                misma columna (centrado bajo el del IESCH), con su leyenda y folio. -->
           <!-- eslint-disable-next-line vue/no-v-html -->
           <div class="qr absolute bg-white" style="left: 662pt; top: 175pt; width: 108pt; height: 108pt; padding: 3pt" v-html="c.qrIesch" />
-          <div class="absolute text-center" style="left: 662pt; top: 296pt; width: 108pt">
+          <p class="folio absolute text-center" style="left: 662pt; width: 108pt; top: 283pt">
+            Aval académico IESCH
+          </p>
+          <div class="absolute text-center" style="left: 662pt; top: 302pt; width: 108pt">
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div class="qr mx-auto bg-white" style="width: 82pt; height: 82pt; padding: 3pt" v-html="c.qr" />
             <p class="folio">Validación FEACOMECH</p>
