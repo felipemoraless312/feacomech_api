@@ -167,7 +167,10 @@
           <p class="mt-4 text-sm text-muted">
             ¿Asistió y no aparece? Escríbanos y lo revisamos.
           </p>
-          <UButton :to="whatsapp(TEL_FEACOMECH, `Hola, busqué mi constancia de las Jornadas 2026 con «${ultimaConsulta}» y no aparece.`)" target="_blank" icon="i-lucide-message-circle" label="Solicitar aclaración por WhatsApp" class="mt-3" color="neutral" variant="outline" />
+          <div class="mt-3 flex flex-wrap justify-center gap-2">
+            <UButton :to="whatsapp(telSoporte, `Hola, busqué mi constancia de las Jornadas 2026 con «${ultimaConsulta}» y no aparece; creo que mis datos se registraron con un error.`)" target="_blank" icon="i-lucide-user-pen" label="Mis datos tienen un error" color="neutral" variant="outline" />
+            <UButton :to="whatsapp(TEL_FEACOMECH, `Hola, asistí a las Jornadas 2026 y no aparece mi constancia (busqué con «${ultimaConsulta}»). Mi folio de pago es: `)" target="_blank" icon="i-lucide-receipt" label="Aclarar mi asistencia" color="neutral" variant="outline" />
+          </div>
         </div>
       </div>
 
@@ -327,31 +330,31 @@ const referencia = computed(() => (ultimaConsulta.value ? ` (busqué con: ${ulti
 
 const soporte = computed(() => [
   {
-    titulo: 'Datos de su constancia',
+    titulo: 'Aclaraciones administrativas',
     quien: 'FEACOMECH · Comité organizador',
-    para: 'Nombre con errores, constancia que no aparece o tipo de participación incorrecto.',
+    para: 'Asistencia que no aparece, talleres, ponencias o tipo de participación por verificar. Se corrobora con su folio de pago o su registro: téngalo a la mano.',
     icono: 'i-lucide-landmark',
     clase: 'bg-marca-100 text-marca-800 dark:bg-marca-900 dark:text-marca-100',
     telefono: J.contacto.telefono,
-    whatsapp: whatsapp(TEL_FEACOMECH, `Hola, tengo una duda sobre mi constancia de las Jornadas 2026${referencia.value}.`),
+    whatsapp: whatsapp(TEL_FEACOMECH, `Hola, necesito una aclaración sobre mi constancia de las Jornadas 2026${referencia.value}. Mi folio de pago es: `),
     llamar: `tel:+52${TEL_FEACOMECH}`,
   },
   {
-    titulo: 'Soporte técnico',
+    titulo: 'Soporte técnico y correcciones',
     quien: `${DESARROLLADOR.nombre.replace(' Gutiérrez', '')} · Desarrollo de la plataforma`,
-    para: 'La página no carga, el PDF no se descarga o el código QR no valida.',
+    para: 'Nombre o correo mal escritos al registrarse, la página no carga, el PDF no se descarga o el código QR no valida.',
     icono: 'i-lucide-wrench',
     clase: 'bg-acento-100 text-acento-700 dark:bg-acento-900/40 dark:text-acento-200',
     telefono: listo.value ? DESARROLLADOR.contacto.telefono.join(' ') : 'Llamar',
-    whatsapp: whatsapp(telSoporte.value, `Hola, necesito soporte técnico con las constancias de las Jornadas 2026${referencia.value}.`),
+    whatsapp: whatsapp(telSoporte.value, `Hola, necesito soporte con mi constancia de las Jornadas 2026${referencia.value}.`),
     llamar: telSoporte.value ? `tel:+52${telSoporte.value}` : undefined,
   },
 ])
 
 const preguntas: AccordionItem[] = [
-  { label: '¿Qué correo debo usar?', content: 'El que escribió al inscribirse o al registrar su ingreso en la sede. Si no lo recuerda, puede buscar con el folio impreso en su constancia o escribirnos.' },
-  { label: 'Mi nombre aparece con un error', content: 'El nombre se toma tal como se registró. Escríbanos por WhatsApp con su folio y el nombre correcto (como aparece en su identificación) y lo corregimos.' },
-  { label: 'No aparece mi constancia', content: 'La constancia de asistencia se genera para quienes registraron su ingreso en la sede al menos un día. Las de talleres, carteles y ponencias las carga el Comité organizador. Si falta alguna, escríbanos.' },
+  { label: '¿Qué correo debo usar?', content: 'El que escribió al inscribirse o al registrar su ingreso en la sede. Si no lo recuerda o cree que lo escribió mal, busque con el folio impreso en su constancia o escriba a soporte técnico.' },
+  { label: 'Mi nombre aparece con un error', content: 'El nombre se toma tal como se registró. Escriba a soporte técnico con su folio y el nombre correcto (como aparece en su identificación) y lo corregimos.' },
+  { label: 'No aparece mi constancia', content: 'Si cree que su correo quedó mal escrito, escriba a soporte técnico. Si asistió pero no registró su ingreso en la sede, o le falta un taller, cartel o ponencia, escriba a la FEACOMECH con su folio de pago para verificar su participación.' },
   { label: 'El PDF no se descarga en mi celular', content: 'Pulse «Descargar PDF» y espere unos segundos mientras se genera. En iPhone se abre una vista previa: use «Compartir → Guardar en Archivos». Si aun así falla, contacte a soporte técnico.' },
   { label: '¿Cómo se verifica que es auténtica?', content: 'El código QR de la constancia abre su página en este sitio, donde se confirma que fue emitida por la FEACOMECH y si sigue vigente.' },
 ]
