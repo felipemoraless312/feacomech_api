@@ -19,6 +19,14 @@
       <p v-if="errorPdf" class="mt-2 text-sm text-red-700">
         {{ errorPdf }}
       </p>
+      <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+        <NuxtLink to="/jornadas-2026/constancias" class="inline-flex items-center gap-1 hover:text-highlighted">
+          <UIcon name="i-lucide-files" class="size-3.5" />Mis constancias
+        </NuxtLink>
+        <span>¿Problemas para descargar?
+          <a v-if="soporteWhatsapp" :href="soporteWhatsapp" target="_blank" rel="noopener" class="font-semibold text-marca-700 hover:underline dark:text-marca-200">Soporte técnico por WhatsApp</a>
+        </span>
+      </p>
     </div>
 
     <!-- Escala para que la hoja quepa en pantallas pequeñas -->
@@ -67,6 +75,7 @@
 
 <script setup lang="ts">
 import { PARTICIPACION, type TipoParticipacion } from '#shared/constancias-jornadas'
+import { DESARROLLADOR } from '#shared/desarrollo'
 
 definePageMeta({ layout: 'impresion' })
 
@@ -98,7 +107,20 @@ function ajustar() {
 onMounted(() => {
   ajustar()
   window.addEventListener('resize', ajustar)
+  // Desde la lista de constancias («Descargar PDF»): se genera al abrir la página.
+  if (route.query.descargar && !c.value?.revocadaEn) {
+    router.replace({ query: {} })
+    descargar()
+  }
 })
+
+// Soporte técnico: el número se arma sólo en el navegador (no va completo en el HTML).
+const router = useRouter()
+const listo = ref(false)
+onMounted(() => (listo.value = true))
+const soporteWhatsapp = computed(() => listo.value
+  ? `https://wa.me/52${DESARROLLADOR.contacto.telefono.join('')}?text=${encodeURIComponent(`Hola, necesito soporte técnico con mi constancia de las Jornadas 2026 (folio ${c.value?.folio ?? ''}).`)}`
+  : '')
 onBeforeUnmount(() => window.removeEventListener('resize', ajustar))
 
 // "Descargar PDF": archivo PDF carta horizontal (792 × 612 pt) generado en el navegador.
