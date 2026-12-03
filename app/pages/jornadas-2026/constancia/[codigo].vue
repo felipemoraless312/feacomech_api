@@ -51,7 +51,7 @@
           <!-- eslint-disable-next-line vue/no-v-html -->
           <div class="qr absolute bg-white" style="left: 662pt; top: 175pt; width: 108pt; height: 108pt; padding: 3pt" v-html="c.qrIesch" />
           <p class="folio absolute text-center" style="left: 662pt; width: 108pt; top: 283pt">
-            Aval académico IESCH
+            Validación académica IESCH
           </p>
           <div class="absolute text-center" style="left: 662pt; top: 302pt; width: 108pt">
             <!-- eslint-disable-next-line vue/no-v-html -->
