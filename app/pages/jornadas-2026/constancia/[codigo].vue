@@ -40,19 +40,20 @@
         </div>
 
         <!-- Párrafo según el tipo de participación (y 347–429 pt en el diseño) -->
-        <div class="parrafo absolute text-center" :style="c.qrIesch ? 'left: 152pt; width: 488pt; top: 347pt' : 'left: 130pt; width: 532pt; top: 347pt'">
+        <div class="parrafo absolute text-center" style="left: 130pt; width: 520pt; top: 347pt">
           <p v-for="(r, i) in texto.renglones(c.detalle)" :key="i">{{ r }}</p>
         </div>
 
         <!-- Los QR son SVG generados en el servidor por la librería qrcode (sólo trazos). -->
         <template v-if="c.qrIesch">
-          <!-- QR del IESCH del diseño oficial, en su lugar; el de la FEACOMECH, a la izquierda -->
+          <!-- QR del IESCH del diseño oficial, en su lugar; el de la FEACOMECH, debajo y en la
+               misma columna (centrado bajo el del IESCH), con su leyenda y folio. -->
           <!-- eslint-disable-next-line vue/no-v-html -->
           <div class="qr absolute bg-white" style="left: 662pt; top: 175pt; width: 108pt; height: 108pt; padding: 3pt" v-html="c.qrIesch" />
-          <div class="absolute text-center" style="left: 58pt; top: 352pt; width: 82pt">
+          <div class="absolute text-center" style="left: 662pt; top: 296pt; width: 108pt">
             <!-- eslint-disable-next-line vue/no-v-html -->
-            <div class="qr mx-auto bg-white" style="width: 74pt; height: 74pt; padding: 2pt" v-html="c.qr" />
-            <p class="folio mt-[2pt]">Validación FEACOMECH</p>
+            <div class="qr mx-auto bg-white" style="width: 82pt; height: 82pt; padding: 3pt" v-html="c.qr" />
+            <p class="folio">Validación FEACOMECH</p>
             <p class="folio">Folio {{ c.folio }}</p>
           </div>
         </template>
