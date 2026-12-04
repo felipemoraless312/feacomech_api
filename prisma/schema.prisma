@@ -1084,6 +1084,7 @@ enum TipoParticipacion {
   CARTEL
   COORDINADOR
   ORGANIZADOR
+  EVALUADOR
 }
 
 enum EstadoEnvioConstancia {

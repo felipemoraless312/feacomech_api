@@ -1,7 +1,7 @@
 // Textos de las constancias de las Jornadas 2026, según el tipo de participación.
 // La redacción sigue el diseño oficial (CONSTANCIAS.ai): sólo cambia el párrafo bajo el nombre.
 
-export type TipoParticipacion = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR' | 'ORGANIZADOR'
+export type TipoParticipacion = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR' | 'ORGANIZADOR' | 'EVALUADOR'
 
 /** Renglones del evento, tal como se cortan en el diseño. */
 const E = ['JORNADAS MÉDICAS FEACOMECH &', 'SIMPOSIO DE DERMATOLOGÍA 2026,', 'realizado el 26, 27 y 28 de noviembre del 2026 en', 'Tuxtla Gutiérrez, Chiapas.']
@@ -45,6 +45,12 @@ export const PARTICIPACION: Record<TipoParticipacion, { documento: string, etiqu
     etiqueta: 'Mesa directiva y organización',
     icono: 'i-lucide-award',
     renglones: () => ['por haber participado como', 'MIEMBRO DE LA MESA DIRECTIVA Y ORGANIZADOR', `de las ${E1}`, ...RESTO],
+  },
+  EVALUADOR: {
+    documento: 'Constancia',
+    etiqueta: 'Evaluación de carteles',
+    icono: 'i-lucide-clipboard-check',
+    renglones: () => ['por haber participado en la evaluación de Carteles Científicos', `durante las ${E1}`, ...RESTO],
   },
 }
 

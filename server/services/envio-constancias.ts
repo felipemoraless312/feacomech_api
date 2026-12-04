@@ -245,7 +245,10 @@ const nombrePropio = (n: string) => n.toLocaleLowerCase('es-MX').replace(/(^|[\s
 
 export function correoConstancias(d: Destinatario, firma?: Firma): Correo {
   const una = d.constancias.length === 1
+  // Un cartel con varios autores llega a un solo correo: cada renglón dice a nombre de quién es.
+  const variosNombres = new Set(d.constancias.map(c => c.nombre.trim().toLowerCase())).size > 1
   const items = d.constancias.map(c => ({
+    nombre: variosNombres ? c.nombre : null,
     tipo: c.tipo === 'ASISTENTE' ? 'Asistencia' : PARTICIPACION[c.tipo].etiqueta,
     titulo: c.tipo === 'ASISTENTE' ? NOMBRE_EVENTO : (c.detalle ?? NOMBRE_EVENTO),
     folio: c.folio,
@@ -274,7 +277,7 @@ export function correoConstancias(d: Destinatario, firma?: Firma): Correo {
         <td style="vertical-align:middle">
           <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5703a">${escapar(k.tipo)}</div>
           <div style="font-size:15px;font-weight:600;color:#1d1d1f;line-height:1.35;margin:2px 0">${escapar(k.titulo)}</div>
-          <div style="font-size:12px;color:#6e6e73">Folio ${escapar(k.folio)}</div>
+          <div style="font-size:12px;color:#6e6e73">${k.nombre ? `A nombre de ${escapar(k.nombre)} · ` : ''}Folio ${escapar(k.folio)}</div>
         </td>
         <td style="vertical-align:middle;text-align:right;padding-left:12px;white-space:nowrap">
           <a href="${escapar(k.url)}" style="color:#402858;font-size:13px;font-weight:600;text-decoration:none">Ver&nbsp;constancia&nbsp;›</a>
@@ -287,7 +290,7 @@ export function correoConstancias(d: Destinatario, firma?: Firma): Correo {
     para: d.correo,
     asunto: `${una ? 'Constancia' : 'Constancias'} de participación | ${NOMBRE_EVENTO}`,
     html: base.html.replace(new RegExp(`<p[^>]*>${MARCA}</p>`), lista),
-    texto: base.texto.replace(MARCA, items.map(k => `• ${k.tipo}: ${k.titulo} (folio ${k.folio})\n  ${k.url}`).join('\n')),
+    texto: base.texto.replace(MARCA, items.map(k => `• ${k.tipo}: ${k.titulo} (${k.nombre ? `a nombre de ${k.nombre}, ` : ''}folio ${k.folio})\n  ${k.url}`).join('\n')),
   }
 }
 

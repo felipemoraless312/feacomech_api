@@ -55,3 +55,6 @@ SERVER_SETUP.md
 .claude/
 .vscode/
 .idea/
+
+# Listas con datos personales (correos): se copian al servidor a mano, nunca a git
+prisma/seed/privado/

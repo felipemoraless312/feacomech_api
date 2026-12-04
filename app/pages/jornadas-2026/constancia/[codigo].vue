@@ -40,8 +40,8 @@
         </div>
 
         <!-- Párrafo según el tipo de participación (y 347–429 pt en el diseño) -->
-        <div class="parrafo absolute text-center" style="left: 130pt; width: 520pt; top: 347pt">
-          <p v-for="(r, i) in texto.renglones(c.detalle)" :key="i">{{ r }}</p>
+        <div class="parrafo absolute text-center" style="left: 130pt; width: 520pt; top: 347pt" :style="tamanoParrafo">
+          <p v-for="(r, i) in renglones" :key="i">{{ r }}</p>
         </div>
 
         <!-- Los QR son SVG generados en el servidor por la librería qrcode (sólo trazos). -->
@@ -98,6 +98,15 @@ useSeoMeta({ title: () => `${texto.value.documento} · ${c.value?.nombre ?? ''}`
 const tamanoNombre = computed(() => {
   const n = c.value?.nombre.length ?? 0
   return n <= 28 ? 26 : n <= 36 ? 22 : n <= 46 ? 18 : 16
+})
+
+// Los títulos de cartel muy largos ocupan varios renglones: se reduce la letra para que el
+// párrafo no llegue a las firmas. Los párrafos habituales (≤ 130 caracteres el primero) no cambian.
+const renglones = computed(() => texto.value.renglones(c.value!.detalle))
+const tamanoParrafo = computed(() => {
+  const n = renglones.value[0]?.length ?? 0
+  const pt = n <= 130 ? 16 : n <= 180 ? 14.5 : 13
+  return { fontSize: `${pt}pt`, lineHeight: `${pt}pt` }
 })
 
 // La hoja mide 11in (1056 px); en pantallas angostas se reduce para verse completa.

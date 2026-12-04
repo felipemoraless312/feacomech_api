@@ -18,7 +18,7 @@ if (process.env.NODE_ENV === 'production') {
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) })
 const codigo = () => randomBytes(18).toString('base64url')
 
-type Tipo = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR' | 'ORGANIZADOR'
+type Tipo = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR' | 'ORGANIZADOR' | 'EVALUADOR'
 interface Fila { tipo: Tipo, nombre: string, correo?: string, detalle?: string, horas?: number }
 
 const actividades = PROGRAMA_2026.flatMap(d => d.actividades)

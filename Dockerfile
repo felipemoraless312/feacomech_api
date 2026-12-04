@@ -23,7 +23,7 @@ FROM build AS migrate
 ENV NODE_ENV=production
 RUN chown -R node:node /app/node_modules/.cache 2>/dev/null || true
 USER node
-CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && npx tsx prisma/seed/feacomech-real.ts"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && npx tsx prisma/seed/feacomech-real.ts && npx tsx prisma/seed/jornadas-carteles-evaluadores.ts"]
 
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 WORKDIR /app
