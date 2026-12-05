@@ -46,5 +46,7 @@ export const DESARROLLADOR = {
   contacto: {
     telefono: ['961', '610', '6469'],
     correo: ['numma.contact', 'gmail.com'],
+    /** Sitio de Numma (éste sí va completo: es público). */
+    web: 'numma.tech',
   },
 } as const

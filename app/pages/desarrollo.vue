@@ -122,6 +122,7 @@ const contactos = computed(() => {
     { etiqueta: 'WhatsApp', valor: listo.value ? d.contacto.telefono.join(' ') : 'Enviar mensaje', enlace: listo.value ? `https://wa.me/52${tel}` : undefined, externo: true },
     { etiqueta: 'Teléfono', valor: listo.value ? d.contacto.telefono.join(' ') : 'Llamar', enlace: listo.value ? `tel:+52${tel}` : undefined, externo: false },
     { etiqueta: 'Correo', valor: listo.value ? correo : 'Escribir', enlace: listo.value ? `mailto:${correo}` : undefined, externo: false },
+    { etiqueta: 'Sitio web', valor: d.contacto.web, enlace: `https://${d.contacto.web}`, externo: true },
   ]
 })
 </script>
