@@ -52,6 +52,7 @@ const FOTOS: Record<string, string> = {
   'Dr. Issel Prisciliano Gutiérrez Mandujano': '/img/personas/issel-prisciliano-gutierrez-mandujano-rostro.jpg',
   'Dr. Eddie Enrique Alfaro Coutiño': '/img/personas/eddie-enrique-alfaro-coutino-rostro.jpg',
   'Dra. María del Carmen Albores Guillén': '/img/personas/maria-del-carmen-albores-guillen-rostro.jpg',
+  'Dra. Liliana Hernández Cruz': '/img/personas/liliana-hernandez-cruz-rostro.jpg',
 }
 
 /**
@@ -69,6 +70,7 @@ const RECORTES: Record<string, string> = {
   'Dr. Humberto Hernández Rojas': '/img/personas/recortes/humberto-hernandez-rojas.webp',
   'Dr. Eddie Enrique Alfaro Coutiño': '/img/personas/recortes/eddie-enrique-alfaro-coutino.webp',
   'Dra. María del Carmen Albores Guillén': '/img/personas/recortes/maria-del-carmen-albores-guillen.webp',
+  'Dra. Liliana Hernández Cruz': '/img/personas/recortes/liliana-hernandez-cruz.webp',
 }
 
 /** Retratos verticales para la página de cada persona (si no hay, se usa el recorte al rostro). */
@@ -84,6 +86,7 @@ const RETRATOS: Record<string, string> = {
   'Dr. Issel Prisciliano Gutiérrez Mandujano': '/img/personas/issel-prisciliano-gutierrez-mandujano.jpg',
   'Dr. Eddie Enrique Alfaro Coutiño': '/img/personas/eddie-enrique-alfaro-coutino.jpg',
   'Dra. María del Carmen Albores Guillén': '/img/personas/maria-del-carmen-albores-guillen.jpg',
+  'Dra. Liliana Hernández Cruz': '/img/personas/liliana-hernandez-cruz.jpg',
 }
 
 /**
