@@ -92,6 +92,13 @@ async function destinatarios(soloCorreo?: string): Promise<Map<string, Destinata
   return mapa
 }
 
+/**
+ * El estado se guarda por correo. Si después del envío se le agregaron constancias (p. ej. un
+ * cartel a quien ya recibió su asistencia), las nuevas no han salido: cuenta como pendiente.
+ */
+const tieneNuevas = (d: Destinatario, e?: { estado: string, folios: string[] }) =>
+  e?.estado === 'ENVIADO' && d.constancias.some(c => !e.folios.includes(c.folio))
+
 export async function listarEnvios(filtro: { q: string, estado: 'TODOS' | EstadoEnvio }) {
   const [mapa, envios] = await Promise.all([
     destinatarios(),
@@ -103,7 +110,8 @@ export async function listarEnvios(filtro: { q: string, estado: 'TODOS' | Estado
     const e = porCorreo.get(d.correo)
     return {
       ...d,
-      estado: (e?.estado ?? 'PENDIENTE') as EstadoEnvio,
+      estado: (tieneNuevas(d, e) ? 'PENDIENTE' : e?.estado ?? 'PENDIENTE') as EstadoEnvio,
+      nuevasSinEnviar: tieneNuevas(d, e),
       error: e?.error ?? null,
       intentos: e?.intentos ?? 0,
       enviadoEn: e?.enviadoEn ?? null,
@@ -146,8 +154,8 @@ export async function encolar(sel: { correos: string[] } | { estado: 'PENDIENTE'
     correos = (await prisma.envioConstancia.findMany({ where: { eventoSlug: EVENTO, estado: 'ERROR' }, select: { correo: true } })).map(e => e.correo).filter(c => mapa.has(c))
   }
   else {
-    const conRenglon = new Set((await prisma.envioConstancia.findMany({ where: { eventoSlug: EVENTO }, select: { correo: true } })).map(e => e.correo))
-    correos = [...mapa.keys()].filter(c => !conRenglon.has(c))
+    const envios = new Map((await prisma.envioConstancia.findMany({ where: { eventoSlug: EVENTO }, select: { correo: true, estado: true, folios: true } })).map(e => [e.correo, e]))
+    correos = [...mapa.entries()].filter(([c, d]) => !envios.has(c) || tieneNuevas(d, envios.get(c))).map(([c]) => c)
   }
   const ahora = new Date()
   for (const correo of correos) {

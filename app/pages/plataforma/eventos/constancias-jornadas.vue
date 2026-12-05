@@ -112,7 +112,8 @@
                   <UBadge :label="ESTADO_ENVIO[p.estado].etiqueta" :icon="ESTADO_ENVIO[p.estado].icono" :color="ESTADO_ENVIO[p.estado].color" variant="subtle" :ui="{ leadingIcon: p.estado === 'ENVIANDO' ? 'animate-spin' : '' }" />
                   <p v-if="p.estado === 'ENVIADO' && p.enviadoEn" class="mt-1 text-xs text-dimmed">{{ fecha(p.enviadoEn) }}</p>
                   <p v-if="p.error" class="mt-1 max-w-xs text-xs text-red-600 dark:text-red-400">{{ p.error }}</p>
-                  <p v-if="p.estado === 'ENVIADO' && cambioDesdeEnvio(p)" class="mt-1 text-xs text-amber-600">Cambió desde el envío: conviene reenviar.</p>
+                  <p v-if="p.nuevasSinEnviar" class="mt-1 text-xs text-amber-600">Ya recibió un correo antes; tiene constancias nuevas sin enviar.</p>
+                  <p v-else-if="p.estado === 'ENVIADO' && cambioDesdeEnvio(p)" class="mt-1 text-xs text-amber-600">Cambió desde el envío: conviene reenviar.</p>
                 </td>
                 <td class="px-3 py-3 text-right">
                   <UDropdownMenu :items="acciones(p)" :content="{ align: 'end' }">
