@@ -82,6 +82,15 @@
   --curva-resorte: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Ancho del contenido: el de Nuxt UI (80rem) dejaba franjas vacías de ~350 px a cada lado en
+   monitores de 1920 px. Se ensancha por escalones en pantallas grandes. */
+@media (min-width: 1536px) {
+  :root { --ui-container: 92rem; }
+}
+@media (min-width: 1800px) {
+  :root { --ui-container: 100rem; }
+}
+
 .dark {
   --ui-bg: #0f0c14;
   --ui-bg-muted: var(--color-gris-950);
@@ -465,4 +474,15 @@
   -webkit-hyphens: auto;
   hyphens: auto;
   hyphenate-limit-chars: 7 3 3;
+}
+
+/* Trama de calles del directorio médico: avenidas y calles cruzadas, ligeramente giradas como una
+   traza urbana, sobre la banda morada. Se desvanece hacia --trama-foco para no competir con el texto. */
+.trama-calles {
+  background-image:
+    repeating-linear-gradient(82deg, rgb(255 255 255 / 0.09) 0 2px, transparent 2px 148px),
+    repeating-linear-gradient(-8deg, rgb(255 255 255 / 0.09) 0 2px, transparent 2px 172px),
+    repeating-linear-gradient(82deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 37px),
+    repeating-linear-gradient(-8deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 43px);
+  mask-image: radial-gradient(ellipse 70% 90% at var(--trama-foco, 75% 50%), black 30%, transparent 85%);
 }

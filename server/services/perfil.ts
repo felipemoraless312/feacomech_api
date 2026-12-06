@@ -4,6 +4,7 @@ import type { PerfilDatos } from '../../shared/schemas/perfil'
 import { IMAGENES, borrarDeDisco, guardarArchivo } from '../utils/almacen'
 import { auditar, type ContextoAuditoria } from '../utils/auditoria'
 import { prisma, type Tx } from '../utils/prisma'
+import { asegurarSlug } from './directorio-medico'
 import { accesoDeUsuario } from './permisos'
 
 export const MAX_FOTO_BYTES = 3 * 1024 * 1024
@@ -107,6 +108,7 @@ export async function actualizarPerfil(usuarioId: string, d: PerfilDatos, ctx: C
       select: SELECT_PERFIL,
     })
     await tx.usuario.update({ where: { id: usuarioId }, data: { telefono: d.telefono } })
+    await asegurarSlug(tx, usuarioId)
 
     // La foto sólo es pública si el usuario autorizó aparecer en el directorio.
     if (despues.fotoId) {

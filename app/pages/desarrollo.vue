@@ -7,12 +7,12 @@
     <SitioEncabezado antetitulo="Créditos" titulo="Desarrollo de la plataforma" />
 
     <UContainer class="py-14 sm:py-20">
-      <div class="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-20">
+      <div class="grid gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-20 2xl:grid-cols-[22rem_minmax(0,1fr)] 2xl:gap-24">
         <!-- Columna lateral -->
         <aside class="space-y-10 lg:sticky lg:top-28 lg:self-start">
           <SitioRetratoInstitucional :src="d.retrato" :recorte="d.recorte" :alt="`Fotografía de ${d.nombre}`" />
 
-          <dl class="mx-auto max-w-72 text-sm">
+          <dl class="mx-auto max-w-72 text-sm lg:max-w-none">
             <div v-for="f in d.ficha" :key="f.etiqueta" class="border-t border-default py-3 first:border-t-0 first:pt-0">
               <dt class="text-xs uppercase tracking-wider text-dimmed">
                 {{ f.etiqueta }}
@@ -23,7 +23,7 @@
             </div>
           </dl>
 
-          <div id="contacto" class="mx-auto max-w-72 scroll-mt-28 text-sm">
+          <div id="contacto" class="mx-auto max-w-72 scroll-mt-28 text-sm lg:max-w-none">
             <h2 class="border-b-2 border-acento-500 pb-2 font-display text-base font-semibold text-highlighted">
               Contacto
             </h2>

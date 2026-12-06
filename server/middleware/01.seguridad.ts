@@ -21,7 +21,7 @@ export default defineEventHandler((event) => {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
   })
   // Política de contenido de las páginas (los archivos y la API ponen la suya): sólo scripts,
   // estilos y conexiones del propio sitio; mapas de Google y OpenStreetMap como únicos marcos

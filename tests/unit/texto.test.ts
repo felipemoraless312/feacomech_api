@@ -81,3 +81,21 @@ describe('colegios afiliados', () => {
     for (const c of COLEGIOS_AFILIADOS.filter(c => c.logo)) expect(existsSync(`public/img/colegios/${c.slug}.webp`), c.slug).toBe(true)
   })
 })
+
+describe('directorio médico: ubicación', async () => {
+  const { coordenadasDeEnlace, distanciaKm, textoDistancia } = await import('../../shared/schemas/directorio-medico')
+  it('lee coordenadas de enlaces de Google Maps dentro de Chiapas', () => {
+    expect(coordenadasDeEnlace('https://www.google.com/maps/place/X/@16.7500,-93.1000,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d16.7536!4d-93.1251')).toEqual([16.7536, -93.1251])
+    expect(coordenadasDeEnlace('https://www.google.com/maps/@16.75,-93.12,15z')).toEqual([16.75, -93.12])
+    expect(coordenadasDeEnlace('https://maps.google.com/?q=19.43,-99.13')).toBeNull()
+    expect(coordenadasDeEnlace('https://maps.app.goo.gl/abc')).toBeNull()
+  })
+  it('calcula y redacta distancias', () => {
+    expect(distanciaKm([16.7536, -93.1251], [14.9075, -92.2626])).toBeGreaterThan(220)
+    expect(distanciaKm([16.7536, -93.1251], [14.9075, -92.2626])).toBeLessThan(230)
+    expect(textoDistancia(0.04)).toBe('a 100 m')
+    expect(textoDistancia(0.46)).toBe('a 500 m')
+    expect(textoDistancia(3.24)).toBe('a 3.2 km')
+    expect(textoDistancia(24.6)).toBe('a 25 km')
+  })
+})

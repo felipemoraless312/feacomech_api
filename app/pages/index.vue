@@ -1,7 +1,9 @@
-<!-- Inicio del portal, por prioridad: portada (identidad, grupo y cifras), trámites frecuentes,
-     noticias y próximos eventos, mensaje de la presidenta, colegios agremiados, beneficios e
-     instituciones aliadas. En el celular todo se compacta (rejillas de 2 columnas, textos
-     secundarios ocultos) para no alargar el recorrido. La trayectoria vive en /federacion. -->
+<!-- Inicio del portal. Primero lo que más interesa a quien llega: la portada (identidad y
+     cifras), el directorio médico para encontrar a un médico cercano, la memoria fotográfica de
+     las Jornadas y las noticias; después los trámites, los colegios agremiados, el mensaje de la
+     presidenta, el muro, los beneficios, la vinculación y el censo. Las secciones alternan fondo
+     claro, de color y gris suave para que el recorrido fluya. En el celular todo se compacta
+     (rejillas de 2 columnas, textos secundarios ocultos) para no alargar el recorrido. -->
 <template>
   <div>
     <SitioPortada
@@ -12,52 +14,11 @@
       :cifras="cifras.slice(0, 3)"
     />
 
-    <!-- ¿Qué desea hacer? — trámites frecuentes, lo primero tras la portada -->
-    <section class="relative isolate py-10 sm:py-16">
-      <UContainer class="space-y-6 sm:space-y-8">
-        <div class="flex items-end justify-between gap-4">
-          <div>
-            <p v-revelar class="rotulo">
-              Trámites frecuentes
-            </p>
-            <h2 v-revelar="60" class="mt-1.5 font-display text-2xl font-bold tracking-tight text-highlighted sm:mt-2 sm:text-3xl">
-              ¿Qué desea hacer?
-            </h2>
-          </div>
-          <UButton v-revelar="120" to="/contacto" label="Escríbanos" trailing-icon="i-lucide-message-circle" color="neutral" variant="ghost" class="hidden sm:inline-flex" />
-        </div>
-        <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <NuxtLink
-            v-for="(t, n) in tramites"
-            :key="t.to"
-            v-revelar="n * 90"
-            :to="t.to"
-            class="tramite group relative isolate flex flex-col overflow-hidden rounded-2xl bg-default p-4 shadow-tarjeta ring-1 ring-default sm:p-6"
-            :style="{ '--retraso-pulso': `${n * 0.6}s` }"
-          >
-            <!-- Relleno de color que sube al pasar el cursor -->
-            <span class="tramite-relleno absolute inset-0 -z-10 bg-gradient-to-br from-marca-700 via-marca-600 to-acento-500" aria-hidden="true" />
-            <span class="pointer-events-none absolute right-4 top-3 hidden font-display text-5xl font-bold leading-none tabular-nums text-marca-100 transition-colors duration-500 group-hover:text-white/20 sm:block dark:text-marca-900" aria-hidden="true">{{ String(n + 1).padStart(2, '0') }}</span>
-            <span class="tramite-icono relative flex size-10 items-center justify-center rounded-xl bg-marca-100 text-marca-700 transition-colors duration-500 group-hover:bg-white/15 group-hover:text-white sm:size-12 dark:bg-marca-900 dark:text-marca-200">
-              <UIcon :name="t.icono" class="icono-salto size-5 sm:size-6" />
-            </span>
-            <span class="relative flex flex-1 flex-col pt-3 sm:pt-6">
-              <span class="block font-display text-[15px] font-semibold leading-tight text-highlighted transition-colors duration-500 group-hover:text-white sm:text-lg">
-                {{ t.titulo }}
-              </span>
-              <span class="mt-1 hidden text-sm leading-snug text-muted transition-colors duration-500 group-hover:text-white/80 sm:block">{{ t.texto }}</span>
-              <span class="mt-auto hidden items-center gap-1.5 pt-4 text-sm font-semibold text-primary transition-colors duration-500 group-hover:text-white sm:inline-flex">
-                {{ t.accion }}
-                <UIcon name="i-lucide-arrow-right" class="size-4 transition-transform duration-300 group-hover:translate-x-1.5" />
-              </span>
-            </span>
-          </NuxtLink>
-        </div>
-      </UContainer>
-    </section>
+    <!-- Directorio médico: que se sepa que existe -->
+    <SitioDirectorioMedico />
 
-    <!-- Fotos del Muro de las Jornadas -->
-    <SitioMuroFotos />
+    <!-- Memoria fotográfica de las Jornadas 2026 -->
+    <SitioMemoriaJornadas />
 
     <!-- Noticias y eventos -->
     <section class="bg-muted py-10 sm:py-16">
@@ -163,37 +124,46 @@
       </UContainer>
     </section>
 
-    <!-- Mensaje de la presidenta -->
-    <section class="relative isolate overflow-hidden py-10 sm:py-16">
-      <MarcaRed class="pointer-events-none absolute -right-32 -top-32 -z-10 size-[28rem] text-marca-200/40 dark:text-marca-800/30" />
-      <UContainer>
-        <div class="mx-auto grid max-w-5xl items-center gap-6 sm:grid-cols-[auto_1fr] sm:gap-10">
-          <div v-revelar.izquierda class="flex items-center gap-4 sm:flex-col sm:text-center">
-            <div class="relative shrink-0">
-              <div class="girar-lento absolute -inset-2 rounded-full border-2 border-dashed border-acento-400/70 sm:-inset-3" aria-hidden="true" />
-              <img :src="BIENVENIDA.foto" :alt="BIENVENIDA.autora" width="160" height="160" loading="lazy" class="relative size-20 rounded-full bg-marca-100 object-cover ring-4 ring-white sm:size-36 dark:ring-marca-950">
-            </div>
-            <div>
-              <p class="font-display text-lg font-bold text-highlighted sm:mt-4">
-                {{ BIENVENIDA.autora }}
-              </p>
-              <p class="text-sm text-muted">
-                Presidenta · Bienio 2026–2028
-              </p>
-            </div>
-          </div>
-          <div v-revelar="100">
-            <p class="rotulo">
-              Mensaje de bienvenida
+    <!-- ¿Qué desea hacer? — trámites frecuentes -->
+    <section class="relative isolate py-10 sm:py-16">
+      <UContainer class="space-y-6 sm:space-y-8">
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <p v-revelar class="rotulo">
+              Trámites frecuentes
             </p>
-            <blockquote class="mt-3 font-display text-lg font-medium leading-snug text-marca-900 text-pretty sm:mt-4 sm:text-2xl dark:text-white">
-              «{{ BIENVENIDA.parrafos[1] }}»
-            </blockquote>
-            <div class="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
-              <UButton to="/federacion#bienvenida" label="Leer el mensaje completo" trailing-icon="i-lucide-arrow-right" />
-              <UButton to="/organizacion" label="Mesa directiva" color="neutral" variant="outline" />
-            </div>
+            <h2 v-revelar="60" class="mt-1.5 font-display text-2xl font-bold tracking-tight text-highlighted sm:mt-2 sm:text-3xl">
+              ¿Qué desea hacer?
+            </h2>
           </div>
+          <UButton v-revelar="120" to="/contacto" label="Escríbanos" trailing-icon="i-lucide-message-circle" color="neutral" variant="ghost" class="hidden sm:inline-flex" />
+        </div>
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <NuxtLink
+            v-for="(t, n) in tramites"
+            :key="t.to"
+            v-revelar="n * 90"
+            :to="t.to"
+            class="tramite group relative isolate flex flex-col overflow-hidden rounded-2xl bg-default p-4 shadow-tarjeta ring-1 ring-default sm:p-6"
+            :style="{ '--retraso-pulso': `${n * 0.6}s` }"
+          >
+            <!-- Relleno de color que sube al pasar el cursor -->
+            <span class="tramite-relleno absolute inset-0 -z-10 bg-gradient-to-br from-marca-700 via-marca-600 to-acento-500" aria-hidden="true" />
+            <span class="pointer-events-none absolute right-4 top-3 hidden font-display text-5xl font-bold leading-none tabular-nums text-marca-100 transition-colors duration-500 group-hover:text-white/20 sm:block dark:text-marca-900" aria-hidden="true">{{ String(n + 1).padStart(2, '0') }}</span>
+            <span class="tramite-icono relative flex size-10 items-center justify-center rounded-xl bg-marca-100 text-marca-700 transition-colors duration-500 group-hover:bg-white/15 group-hover:text-white sm:size-12 dark:bg-marca-900 dark:text-marca-200">
+              <UIcon :name="t.icono" class="icono-salto size-5 sm:size-6" />
+            </span>
+            <span class="relative flex flex-1 flex-col pt-3 sm:pt-6">
+              <span class="block font-display text-[15px] font-semibold leading-tight text-highlighted transition-colors duration-500 group-hover:text-white sm:text-lg">
+                {{ t.titulo }}
+              </span>
+              <span class="mt-1 hidden text-sm leading-snug text-muted transition-colors duration-500 group-hover:text-white/80 sm:block">{{ t.texto }}</span>
+              <span class="mt-auto hidden items-center gap-1.5 pt-4 text-sm font-semibold text-primary transition-colors duration-500 group-hover:text-white sm:inline-flex">
+                {{ t.accion }}
+                <UIcon name="i-lucide-arrow-right" class="size-4 transition-transform duration-300 group-hover:translate-x-1.5" />
+              </span>
+            </span>
+          </NuxtLink>
         </div>
       </UContainer>
     </section>
@@ -238,6 +208,44 @@
         </ul>
       </div>
     </section>
+
+    <!-- Mensaje de la presidenta -->
+    <section class="relative isolate overflow-hidden py-10 sm:py-16">
+      <MarcaRed class="pointer-events-none absolute -right-32 -top-32 -z-10 size-[28rem] text-marca-200/40 dark:text-marca-800/30" />
+      <UContainer>
+        <div class="mx-auto grid max-w-5xl items-center gap-6 sm:grid-cols-[auto_1fr] sm:gap-10">
+          <div v-revelar.izquierda class="flex items-center gap-4 sm:flex-col sm:text-center">
+            <div class="relative shrink-0">
+              <div class="girar-lento absolute -inset-2 rounded-full border-2 border-dashed border-acento-400/70 sm:-inset-3" aria-hidden="true" />
+              <img :src="BIENVENIDA.foto" :alt="BIENVENIDA.autora" width="160" height="160" loading="lazy" class="relative size-20 rounded-full bg-marca-100 object-cover ring-4 ring-white sm:size-36 dark:ring-marca-950">
+            </div>
+            <div>
+              <p class="font-display text-lg font-bold text-highlighted sm:mt-4">
+                {{ BIENVENIDA.autora }}
+              </p>
+              <p class="text-sm text-muted">
+                Presidenta · Bienio 2026–2028
+              </p>
+            </div>
+          </div>
+          <div v-revelar="100">
+            <p class="rotulo">
+              Mensaje de bienvenida
+            </p>
+            <blockquote class="mt-3 font-display text-lg font-medium leading-snug text-marca-900 text-pretty sm:mt-4 sm:text-2xl dark:text-white">
+              «{{ BIENVENIDA.parrafos[1] }}»
+            </blockquote>
+            <div class="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
+              <UButton to="/federacion#bienvenida" label="Leer el mensaje completo" trailing-icon="i-lucide-arrow-right" />
+              <UButton to="/organizacion" label="Mesa directiva" color="neutral" variant="outline" />
+            </div>
+          </div>
+        </div>
+      </UContainer>
+    </section>
+
+    <!-- Fotos del Muro de las Jornadas -->
+    <SitioMuroFotos />
 
     <!-- Beneficios -->
     <UContainer class="py-10 sm:py-16">

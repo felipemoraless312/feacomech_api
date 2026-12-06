@@ -40,6 +40,7 @@ const COMUNIDAD: Destino[] = [
 
 const CUENTA: Destino[] = [
   { label: 'Mi perfil', icon: 'i-lucide-id-card', to: '/plataforma/cuenta/perfil', descripcion: 'Datos personales y profesionales' },
+  { label: 'Mi ficha médica', icon: 'i-lucide-stethoscope', to: '/plataforma/cuenta/ficha', descripcion: 'Consultorios y servicios en el directorio médico' },
   { label: 'Credencial digital', icon: 'i-lucide-badge-check', to: '/plataforma/cuenta/credencial', descripcion: 'Con código QR para comprobar su afiliación' },
   { label: 'Seguridad', icon: 'i-lucide-shield-check', to: '/plataforma/cuenta/seguridad', descripcion: 'Contraseña y sesiones abiertas' },
 ]

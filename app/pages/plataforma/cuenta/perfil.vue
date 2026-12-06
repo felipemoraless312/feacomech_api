@@ -101,13 +101,19 @@
             <USwitch
               v-model="estado.publicarDirectorio"
               label="Aparecer en el directorio público"
-              description="Se publican su nombre, especialidad y foto en el portal. Nunca su correo, teléfono ni cédula."
+              description="Se publican su nombre, especialidad y foto en el directorio médico del portal, con los consultorios que capture en «Mi ficha médica». Nunca su correo, teléfono personal ni número de cédula."
             />
             <USwitch
               v-model="estado.mostrarInstitucion"
               label="Mostrar mi institución de trabajo"
               description="Visible para otros integrantes de la plataforma y en el directorio, si lo autorizó."
             />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <p class="text-sm text-muted">
+              Consultorios, horarios y servicios que verán los pacientes.
+            </p>
+            <UButton to="/plataforma/cuenta/ficha" label="Mi ficha médica" icon="i-lucide-stethoscope" color="neutral" variant="outline" size="sm" />
           </div>
           <p v-if="cuenta.perfil?.consentimientoEn && cuenta.perfil.publicarDirectorio" class="px-5 py-3 text-xs text-dimmed">
             Autorización otorgada el {{ formatoFechaHora(cuenta.perfil.consentimientoEn) }}. Puede retirarla en cualquier momento.

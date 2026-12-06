@@ -3,7 +3,7 @@
      de pie en un escenario: arco lavanda con el escudo al fondo, como el muro de una sesión
      solemne, y piso con sombra; a los lados, dos estandartes en los que desfilan los logotipos de
      todos los colegios agremiados. A sus pies, una ficha con las cifras y las acciones principales. Las
-     Jornadas se anuncian con una insignia sobre el título mientras están vigentes.
+     Jornadas se anuncian con una insignia sobre el título (al terminar, lleva a su memoria fotográfica).
      Todos los efectos se apagan con "reducir movimiento" y en pantallas táctiles. -->
 <template>
   <section
@@ -20,17 +20,16 @@
 
     <!-- Encabezado centrado -->
     <UContainer class="relative pt-6 text-center sm:pt-10 lg:pt-12">
-      <!-- Insignia de las Jornadas (sólo mientras están vigentes) -->
+      <!-- Insignia de las Jornadas: cuenta regresiva mientras están vigentes; después, lleva a su memoria fotográfica -->
       <NuxtLink
-        v-if="jornadasVigentes"
-        to="/jornadas-2026"
+        :to="jornadasVigentes ? '/jornadas-2026' : '/jornadas-2026/memoria'"
         class="entrada group mx-auto inline-flex max-w-full items-center gap-2.5 rounded-full bg-white/80 py-1.5 pl-1.5 pr-4 text-left text-[13px] shadow-tarjeta ring-1 ring-marca-200/80 backdrop-blur transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-flotante dark:bg-white/10 dark:ring-white/15"
       >
         <span class="cartel shrink-0 rounded-full px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-white">
-          {{ enCurso ? 'En curso' : faltan }}
+          {{ !jornadasVigentes ? 'Memoria' : enCurso ? 'En curso' : faltan }}
         </span>
         <span class="truncate font-medium text-marca-900 dark:text-white">
-          {{ JORNADAS_2026.edicion }} Jornadas Académicas · 26–28 nov
+          {{ JORNADAS_2026.edicion }} Jornadas Académicas · {{ jornadasVigentes ? '26–28 nov' : 'Ver las fotografías' }}
         </span>
         <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0 text-acento-600 transition-transform group-hover:translate-x-0.5" />
       </NuxtLink>

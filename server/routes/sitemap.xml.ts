@@ -1,22 +1,24 @@
 // Mapa del sitio para buscadores: páginas fijas del portal y el contenido público
-// (noticias publicadas, eventos publicados y colegios afiliados visibles en el directorio).
+// (noticias publicadas, eventos publicados, colegios afiliados y fichas del directorio médico).
 import { PERSONAS } from '~~/shared/organizacion'
 import { urlPublica } from '~~/server/utils/correo'
+import { slugsMedicos } from '~~/server/services/directorio-medico'
 
 const FIJAS = [
   '/', '/organizacion', '/federacion', '/expresidentes', '/admision', '/beneficios', '/directorio',
-  '/directorio/mesa-directiva', '/directorio/consejo-consultivo', '/directorio/profesionales',
+  '/directorio/mesa-directiva', '/directorio/consejo-consultivo', '/medicos',
   '/vinculacion', '/noticias', '/eventos', '/documentos', '/constancias', '/contacto',
-  '/jornadas-2026', '/aviso-de-privacidad', '/politica-de-cookies', '/desarrollo',
+  '/jornadas-2026', '/jornadas-2026/memoria', '/aviso-de-privacidad', '/politica-de-cookies', '/desarrollo',
 ]
 
 const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 export default defineEventHandler(async (event) => {
-  const [noticias, eventos, organizaciones] = await Promise.all([
+  const [noticias, eventos, organizaciones, medicos] = await Promise.all([
     prisma.noticia.findMany({ where: { estado: 'PUBLICADA' }, select: { slug: true, actualizadoEn: true }, orderBy: { publicadaEn: 'desc' } }),
     prisma.evento.findMany({ where: { estado: 'PUBLICADO' }, select: { slug: true, actualizadoEn: true }, orderBy: { inicio: 'desc' } }),
     prisma.organizacion.findMany({ where: { estadoAfiliacion: 'AFILIADA', publica: true }, select: { slug: true, actualizadoEn: true }, orderBy: { nombre: 'asc' } }),
+    slugsMedicos(),
   ])
 
   const urls: { ruta: string, fecha?: Date }[] = [
@@ -26,6 +28,7 @@ export default defineEventHandler(async (event) => {
     ...noticias.map(n => ({ ruta: `/noticias/${n.slug}`, fecha: n.actualizadoEn })),
     ...eventos.map(e => ({ ruta: `/eventos/${e.slug}`, fecha: e.actualizadoEn })),
     ...organizaciones.map(o => ({ ruta: `/directorio/${o.slug}`, fecha: o.actualizadoEn })),
+    ...medicos.map(m => ({ ruta: `/medicos/${m.slug}`, fecha: m.actualizadoEn })),
   ]
 
   setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8')

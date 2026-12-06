@@ -19,6 +19,6 @@ const SECCIONES = [
   { label: 'Colegios agremiados', to: '/directorio' },
   { label: 'Mesa directiva', to: '/directorio/mesa-directiva' },
   { label: 'Consejo consultivo', to: '/directorio/consejo-consultivo' },
-  { label: 'Profesionales', to: '/directorio/profesionales' },
+  { label: 'Directorio médico', to: '/medicos' },
 ]
 </script>

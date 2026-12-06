@@ -76,6 +76,7 @@ const menuUsuario = computed<DropdownMenuItem[][]>(() => [
   }],
   [
     { label: 'Mi perfil', icon: 'i-lucide-id-card', to: '/plataforma/cuenta/perfil' },
+    { label: 'Mi ficha médica', icon: 'i-lucide-stethoscope', to: '/plataforma/cuenta/ficha' },
     { label: 'Seguridad', icon: 'i-lucide-shield-check', to: '/plataforma/cuenta/seguridad' },
     { label: 'Portal público', icon: 'i-lucide-globe', to: '/', target: '_blank' },
   ],

@@ -357,7 +357,14 @@ model PerfilProfesional {
   validadoPorId      String?          @db.Uuid
   validadoEn         DateTime?
   motivoRechazo      String?
+  /// Directorio médico (/medicos/<slug>): dirección de su ficha pública. Se asigna al guardar el perfil.
+  slug               String?          @unique
+  /// Semblanza para pacientes (texto libre, la escribe el médico).
+  semblanza          String?
+  /// Servicios y padecimientos que atiende, uno por renglón.
+  servicios          String?
   actualizadoEn      DateTime         @updatedAt
+  consultorios       Consultorio[]
   usuario            Usuario          @relation("PerfilDelUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
   especialidad       Especialidad?    @relation("PerfilEspecialidad", fields: [especialidadId], references: [id])
   subespecialidad    Especialidad?    @relation("PerfilSubespecialidad", fields: [subespecialidadId], references: [id])
@@ -367,6 +374,37 @@ model PerfilProfesional {
 
   @@index([especialidadId])
   @@index([estadoValidacion])
+}
+
+/// Consultorio donde el médico atiende (hasta 3), publicado en su ficha del directorio médico
+/// sólo si autorizó aparecer y la Federación validó sus datos. Teléfono y WhatsApp son del
+/// consultorio, no los personales de la cuenta.
+model Consultorio {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  usuarioId     String            @db.Uuid
+  orden         Int               @default(0)
+  /// Nombre o referencia: «Torre Médica Sur, consultorio 204».
+  nombre        String?
+  direccion     String
+  colonia       String?
+  codigoPostal  String?
+  municipioId   String            @db.Uuid
+  telefono      String?
+  whatsapp      String?
+  /// Días y horas de atención en texto libre: «Lunes a viernes de 9 a 14 h».
+  horario       String?
+  /// Enlace a Google Maps (opcional); si falta, el mapa se busca por la dirección.
+  mapaUrl       String?
+  /// Ubicación en el mapa del directorio (la marca el médico). Sin ella, el consultorio no sale en el mapa.
+  latitud       Float?
+  longitud      Float?
+  creadoEn      DateTime          @default(now())
+  actualizadoEn DateTime          @updatedAt
+  perfil        PerfilProfesional @relation(fields: [usuarioId], references: [usuarioId], onDelete: Cascade)
+  municipio     Municipio         @relation(fields: [municipioId], references: [id])
+
+  @@index([usuarioId])
+  @@index([municipioId])
 }
 
 // -----------------------------------------------------------------------------
@@ -1064,11 +1102,12 @@ model Region {
 }
 
 model Municipio {
-  id       String              @id @default(uuid(7)) @db.Uuid
-  nombre   String              @unique
-  regionId String              @db.Uuid
-  region   Region              @relation(fields: [regionId], references: [id])
-  perfiles PerfilProfesional[]
+  id           String              @id @default(uuid(7)) @db.Uuid
+  nombre       String              @unique
+  regionId     String              @db.Uuid
+  region       Region              @relation(fields: [regionId], references: [id])
+  perfiles     PerfilProfesional[]
+  consultorios Consultorio[]
 
   @@index([regionId])
 }

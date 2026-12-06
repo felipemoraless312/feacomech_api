@@ -55,12 +55,16 @@ export default defineNuxtConfig({
     // Imágenes públicas: el navegador las revalida cada 5 min (con ETag, responde 304 si no
     // cambiaron), para que una foto reemplazada con el mismo nombre se actualice pronto.
     '/img/**': { headers: { 'cache-control': 'public, max-age=300, must-revalidate' } },
+    // Memoria fotográfica de las Jornadas: archivos que no cambian; se guardan un día.
+    '/jornadas/memoria/**': { headers: { 'cache-control': 'public, max-age=86400' } },
     '/plataforma/**': { ssr: false },
     '/imprimir/**': { ssr: false },
     // Registro en sede (enlace oculto por QR): sólo en el navegador, guarda el pase en el teléfono.
     '/jornadas-2026/registro/**': { ssr: false },
     // «Nosotros» pasó a «Organización».
     '/nosotros': { redirect: { to: '/organizacion', statusCode: 301 } },
+    // El directorio de profesionales pasó a ser el directorio médico (buscador con fichas).
+    '/directorio/profesionales': { redirect: { to: '/medicos', statusCode: 301 } },
   },
 
   // Sesión: cookie sellada httpOnly (nuxt-auth-utils). maxAge = vida máxima absoluta;

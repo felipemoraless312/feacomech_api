@@ -125,6 +125,35 @@
       </UContainer>
     </section>
 
+    <!-- Memoria fotográfica (al terminar el evento) -->
+    <section v-if="fase === 'despues'" class="bg-marca-950 py-12 text-white sm:py-16">
+      <UContainer class="grid gap-10 lg:grid-cols-[1fr_1.7fr] lg:items-center">
+        <div>
+          <p class="font-display text-sm font-semibold uppercase tracking-[0.28em] text-acento-300">Memoria fotográfica</p>
+          <h2 class="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl">Tres días de encuentro, en imágenes</h2>
+          <p class="mt-4 leading-relaxed text-white/75">Conferencias, carteles científicos, expositores, reconocimientos y los momentos compartidos en el {{ J.sede.nombre }}.</p>
+          <UButton to="/jornadas-2026/memoria" label="Ver la memoria" trailing-icon="i-lucide-arrow-right" size="lg" class="mt-7 bg-white text-marca-900 hover:bg-marca-50" />
+        </div>
+        <NuxtLink to="/jornadas-2026/memoria" class="grid grid-cols-3 grid-rows-2 gap-2 sm:gap-3" aria-label="Ver la memoria fotográfica">
+          <img
+            v-for="(f, i) in avanceMemoria"
+            :key="f.archivo"
+            :src="fotoChica(f)"
+            :srcset="srcsetFoto(f)"
+            :sizes="i === 0 ? '(min-width: 1024px) 40vw, 66vw' : '(min-width: 1024px) 20vw, 33vw'"
+            :width="f.w"
+            :height="f.h"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            class="size-full object-cover transition-opacity hover:opacity-90"
+            :class="i === 0 ? 'col-span-2 row-span-2' : 'aspect-[4/3]'"
+            :style="{ backgroundColor: f.color }"
+          >
+        </NuxtLink>
+      </UContainer>
+    </section>
+
     <!-- Fotos del muro -->
     <SitioMuroFotos />
 
@@ -345,7 +374,10 @@
 import { JORNADAS_2026 as J, pesos } from '#shared/jornadas2026'
 import { PONENTES_INVITADOS, PROGRAMA_2026, ponenciasDe, type Actividad } from '#shared/jornadas2026-programa'
 
+import { FOTOS_MEMORIA, fotoChica, srcsetFoto } from '#shared/jornadas2026-memoria'
+
 const mostrarMapa = ref(false)
+const avanceMemoria = ['j26-093', 'j26-011', 'j26-052'].map(a => FOTOS_MEMORIA.find(f => f.archivo === a)!)
 import { DIAS_JORNADAS } from '#shared/registro-jornadas'
 
 const NuxtLink = resolveComponent('NuxtLink')
