@@ -23,6 +23,8 @@ const PUBLICO: Prisma.UsuarioWhereInput = {
   OR: [
     { membresias: { some: { estado: 'ACTIVA' } } },
     { nombramientos: { some: CARGO_FEDERACION } },
+    // Alta aprobada desde el formulario público de registro (/medicos/registro).
+    { perfil: { is: { directorioAprobadoEn: { not: null } } } },
   ],
 }
 
@@ -246,7 +248,7 @@ export async function obtenerMiFicha(usuarioId: string) {
   const p = await prisma.perfilProfesional.findUnique({
     where: { usuarioId },
     select: {
-      slug: true, semblanza: true, servicios: true, publicarDirectorio: true, estadoValidacion: true,
+      slug: true, semblanza: true, servicios: true, publicarDirectorio: true, estadoValidacion: true, directorioAprobadoEn: true,
       consultorios: { orderBy: { orden: 'asc' }, select: { ...SELECT_CONSULTORIO, municipioId: true } },
     },
   })
@@ -261,7 +263,7 @@ export async function obtenerMiFicha(usuarioId: string) {
     requisitos: {
       autorizo: !!p?.publicarDirectorio,
       validado: p?.estadoValidacion === 'VALIDADO',
-      membresia: activa > 0,
+      membresia: activa > 0 || !!p?.directorioAprobadoEn,
     },
   }
 }

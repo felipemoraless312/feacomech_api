@@ -242,6 +242,8 @@ model Usuario {
   tokens            TokenAcceso[]
   notificaciones    Notificacion[]
   archivosSubidos   Archivo[]
+  solicitudesDirectorio  SolicitudDirectorio[] @relation("SolicitudDirectorioDelUsuario")
+  solicitudesRevisadas   SolicitudDirectorio[] @relation("SolicitudDirectorioRevisadaPor")
 
   membresias              Membresia[]              @relation("MembresiaDelUsuario")
   membresiasSolicitadas   Membresia[]              @relation("MembresiaSolicitadaPor")
@@ -363,6 +365,9 @@ model PerfilProfesional {
   semblanza          String?
   /// Servicios y padecimientos que atiende, uno por renglón.
   servicios          String?
+  /// Alta en el directorio médico aprobada por la Federación (formulario público de registro):
+  /// con esto la ficha se publica aunque el médico aún no tenga membresía en un colegio.
+  directorioAprobadoEn DateTime?
   actualizadoEn      DateTime         @updatedAt
   consultorios       Consultorio[]
   usuario            Usuario          @relation("PerfilDelUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
@@ -425,6 +430,7 @@ model Archivo {
   creadoEn         DateTime            @default(now())
   subidoPor        Usuario?            @relation(fields: [subidoPorId], references: [id])
   fotoDePerfil     PerfilProfesional?
+  fotoDeSolicitud  SolicitudDirectorio?
   logoDe           Organizacion?
   fotoNombramiento Nombramiento?       @relation("FotoNombramiento")
   portadaNoticia   Noticia?            @relation("PortadaNoticia")
@@ -1322,4 +1328,46 @@ model ComentarioMuro {
   publicacion   PublicacionMuro @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
 
   @@index([publicacionId, id])
+}
+
+// -----------------------------------------------------------------------------
+//  REGISTRO EN EL DIRECTORIO MÉDICO (formulario público)
+// -----------------------------------------------------------------------------
+
+enum EstadoSolicitudDirectorio {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+}
+
+/// Datos que un médico envía desde /medicos/registro (enlace público, sin cuenta). La
+/// Federación los revisa; al aprobar se crea (o completa) su cuenta y su ficha del directorio.
+/// Los datos fiscales sólo viven aquí: nunca se publican.
+model SolicitudDirectorio {
+  id              String                    @id @default(uuid(7)) @db.Uuid
+  estado          EstadoSolicitudDirectorio @default(PENDIENTE)
+  nombre          String
+  apellidoPaterno String
+  apellidoMaterno String?
+  /// En minúsculas y sin espacios.
+  correo          String
+  telefono        String
+  cedula          String
+  /// Todo lo capturado, ya validado (shared/schemas/registro-directorio.ts).
+  datos           Json
+  /// Foto para la ficha: RESTRINGIDA hasta que se aprueba (entonces pasa a PÚBLICA).
+  fotoId          String?                   @unique @db.Uuid
+  ip              String?
+  creadoEn        DateTime                  @default(now())
+  revisadaEn      DateTime?
+  revisadaPorId   String?                   @db.Uuid
+  motivoRechazo   String?
+  /// Cuenta creada o completada al aprobar.
+  usuarioId       String?                   @db.Uuid
+  foto            Archivo?                  @relation(fields: [fotoId], references: [id])
+  revisadaPor     Usuario?                  @relation("SolicitudDirectorioRevisadaPor", fields: [revisadaPorId], references: [id])
+  usuario         Usuario?                  @relation("SolicitudDirectorioDelUsuario", fields: [usuarioId], references: [id])
+
+  @@index([estado, creadoEn])
+  @@index([correo])
 }

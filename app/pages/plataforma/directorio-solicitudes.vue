@@ -1,0 +1,203 @@
+<!-- Solicitudes de alta en el directorio médico (formulario público /medicos/registro): revisar
+     cédula y datos, y aprobar (crea o completa la cuenta y publica la ficha) o rechazar. -->
+<template>
+  <PanelPagina id="directorio-solicitudes" titulo="Registro en el directorio médico" tamano="lg">
+    <template #herramientas>
+      <UButton :label="copiado ? 'Enlace copiado' : 'Copiar enlace del formulario'" :icon="copiado ? 'i-lucide-check' : 'i-lucide-link'" color="neutral" variant="soft" size="sm" @click="copiarEnlace" />
+    </template>
+
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <UTabs v-model="filtro" :items="pestanas" :content="false" size="sm" variant="link" />
+      <UInput v-model="busqueda" icon="i-lucide-search" placeholder="Nombre, correo o cédula" size="sm" class="ml-auto w-full sm:w-64" />
+    </div>
+
+    <div class="overflow-hidden rounded-2xl bg-default shadow-tarjeta">
+      <EstadoVacio v-if="status !== 'pending' && !pagina?.datos.length" icono="i-lucide-stethoscope" titulo="No hay solicitudes en esta vista" :descripcion="filtro === 'PENDIENTE' ? 'Comparta el enlace del formulario con los médicos para que registren sus datos.' : undefined" />
+      <ul v-else class="divide-y divide-default">
+        <li v-for="s in pagina?.datos" :key="s.id">
+          <button type="button" class="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted/60" @click="abrir(s.id)">
+            <img v-if="s.fotoId" :src="`/api/directorio/solicitudes/${s.id}/foto`" alt="" class="size-11 shrink-0 rounded-full object-cover" loading="lazy">
+            <span v-else class="flex size-11 shrink-0 items-center justify-center rounded-full bg-marca-100 text-sm font-bold text-marca-700">{{ s.nombre[0] }}{{ s.apellidoPaterno[0] }}</span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-semibold text-highlighted">
+                {{ s.titulo }} {{ s.nombre }} {{ s.apellidoPaterno }} {{ s.apellidoMaterno }}
+              </p>
+              <p class="truncate text-sm text-muted">
+                {{ s.especialidad || 'Medicina general' }} · Cédula {{ s.cedula }} · {{ formatoFechaHora(s.creadoEn) }}
+              </p>
+            </div>
+            <EstadoPunto :texto="NOMBRE[s.estado]!" :tono="s.estado === 'PENDIENTE' ? 'info' : s.estado === 'APROBADA' ? 'exito' : 'neutro'" />
+          </button>
+        </li>
+      </ul>
+    </div>
+    <div v-if="(pagina?.total ?? 0) > POR_PAGINA" class="mt-6 flex justify-center">
+      <UPagination v-model:page="numeroPagina" :total="pagina?.total ?? 0" :items-per-page="POR_PAGINA" />
+    </div>
+
+    <USlideover v-model:open="abierto" :title="d ? `${d.titulo} ${d.nombre} ${d.apellidoPaterno} ${d.apellidoMaterno ?? ''}` : 'Solicitud'" :ui="{ content: 'sm:max-w-xl' }">
+      <template #body>
+        <div v-if="!d" class="flex justify-center py-10">
+          <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-muted" />
+        </div>
+        <div v-else class="space-y-6">
+          <div class="flex items-center gap-4">
+            <img v-if="d.fotoId" :src="`/api/directorio/solicitudes/${d.id}/foto`" alt="" class="size-20 rounded-full object-cover ring-1 ring-default">
+            <div>
+              <EstadoPunto :texto="NOMBRE[d.estado]!" :tono="d.estado === 'PENDIENTE' ? 'info' : d.estado === 'APROBADA' ? 'exito' : 'neutro'" />
+              <p class="mt-1 text-sm text-muted">
+                Recibida el {{ formatoFechaHora(d.creadoEn) }}
+              </p>
+              <p v-if="d.revisadaEn" class="text-sm text-muted">
+                Revisada el {{ formatoFechaHora(d.revisadaEn) }}{{ d.revisadaPor ? ` por ${d.revisadaPor}` : '' }}
+              </p>
+            </div>
+          </div>
+
+          <UAlert v-if="d.cuentaExistente && d.estado === 'PENDIENTE'" color="info" variant="soft" icon="i-lucide-user-check" title="Ese correo ya tiene cuenta" description="Al aprobar se completa su perfil existente (no se crea otra cuenta). La cédula y especialidad ya validadas no se reemplazan." />
+          <UAlert v-if="d.motivoRechazo" color="neutral" variant="soft" icon="i-lucide-circle-x" title="Motivo del rechazo" :description="d.motivoRechazo" />
+
+          <GrupoDatos titulo="Profesión">
+            <FilaDato etiqueta="Cédula profesional">
+              <span class="font-medium tabular-nums">{{ d.cedula }}</span>
+              <a href="https://www.cedulaprofesional.sep.gob.mx/" target="_blank" rel="noopener" class="ml-2 text-xs text-primary hover:underline">Verificar en la SEP</a>
+            </FilaDato>
+            <FilaDato etiqueta="Especialidad" :valor="d.especialidad ? `${d.especialidad}${d.especialidadOtra && !d.especialidadId ? ' (no está en el catálogo: se agregará)' : ''}` : 'Medicina general'" />
+            <FilaDato etiqueta="Subespecialidad" :valor="d.subespecialidad" />
+            <FilaDato etiqueta="Cédula de especialidad" :valor="d.cedulaEspecialidad" />
+            <FilaDato etiqueta="Colegio" :valor="d.colegioNombre" />
+          </GrupoDatos>
+
+          <GrupoDatos titulo="Contacto">
+            <FilaDato etiqueta="Correo">
+              <a :href="`mailto:${d.correo}`" class="text-primary hover:underline">{{ d.correo }}</a>
+            </FilaDato>
+            <FilaDato etiqueta="Celular" :valor="d.celular" />
+            <FilaDato etiqueta="WhatsApp" :valor="d.whatsapp || 'El mismo celular'" />
+          </GrupoDatos>
+
+          <GrupoDatos titulo="Trabajo">
+            <FilaDato etiqueta="Institución" :valor="d.institucion ? `${d.institucion}${d.mostrarInstitucion ? '' : ' (no mostrar en la ficha)'}` : null" />
+            <FilaDato etiqueta="Cargo" :valor="d.cargo" />
+            <FilaDato etiqueta="Municipio" :valor="d.municipioTrabajo" />
+          </GrupoDatos>
+
+          <GrupoDatos v-for="(c, i) in d.consultorios" :key="i" :titulo="d.consultorios.length > 1 ? `Consultorio ${i + 1}` : 'Consultorio'">
+            <FilaDato etiqueta="Nombre" :valor="c.nombre" />
+            <FilaDato etiqueta="Dirección" :valor="[c.direccion, c.colonia, c.codigoPostal && `C.P. ${c.codigoPostal}`, c.municipio].filter(Boolean).join(', ')" />
+            <FilaDato etiqueta="Ubicación">
+              <a v-if="c.latitud !== null" :href="`https://www.google.com/maps?q=${c.latitud},${c.longitud}`" target="_blank" rel="noopener" class="text-primary hover:underline">Ver en el mapa</a>
+              <span v-else class="text-muted">Sin marcar (no saldrá en el mapa)</span>
+            </FilaDato>
+            <FilaDato etiqueta="Horario" :valor="c.horario" />
+            <FilaDato etiqueta="Teléfono" :valor="c.telefono" />
+            <FilaDato etiqueta="WhatsApp" :valor="c.whatsapp" />
+          </GrupoDatos>
+
+          <GrupoDatos titulo="Servicios">
+            <div class="flex flex-wrap gap-1.5 px-4 py-3">
+              <span v-for="s in d.servicios" :key="s" class="rounded-full bg-elevated px-2.5 py-1 text-xs font-medium text-toned">{{ s }}</span>
+              <span v-if="!d.servicios.length" class="text-sm text-muted">Sin servicios</span>
+            </div>
+          </GrupoDatos>
+          <p v-if="d.semblanza" class="whitespace-pre-line rounded-2xl bg-muted p-4 text-sm leading-relaxed text-highlighted">
+            {{ d.semblanza }}
+          </p>
+
+          <GrupoDatos titulo="Datos fiscales (no se publican)">
+            <FilaDato etiqueta="RFC" :valor="d.rfc" />
+            <FilaDato etiqueta="Régimen" :valor="d.regimenFiscal ? `${d.regimenFiscal} · ${d.regimenNombre}` : null" />
+            <FilaDato etiqueta="C.P. fiscal" :valor="d.codigoPostalFiscal" />
+          </GrupoDatos>
+
+          <AlertaError :mensaje="error" />
+          <div v-if="d.estado === 'PENDIENTE'" class="flex flex-wrap justify-end gap-2 border-t border-default pt-4">
+            <UButton label="Rechazar" color="neutral" variant="ghost" @click="rechazoAbierto = true" />
+            <UButton label="Aprobar y publicar" icon="i-lucide-check" :loading="enviando" @click="aprobar" />
+          </div>
+          <div v-else-if="d.estado === 'APROBADA' && fichaPublicada" class="flex justify-end border-t border-default pt-4">
+            <UButton :to="`/medicos/${fichaPublicada}`" target="_blank" label="Ver la ficha publicada" icon="i-lucide-external-link" color="neutral" variant="soft" />
+          </div>
+        </div>
+      </template>
+    </USlideover>
+
+    <DialogoMotivo
+      v-model:open="rechazoAbierto"
+      titulo="Rechazar solicitud"
+      etiqueta="Motivo (para el registro interno)"
+      confirmar="Rechazar"
+      :accion="m => api(`/api/directorio/solicitudes/${d!.id}/rechazar`, { method: 'POST', body: { motivo: m } })"
+      @hecho="terminar('Solicitud rechazada')"
+    />
+  </PanelPagina>
+</template>
+
+<script setup lang="ts">
+import { refDebounced } from '@vueuse/core'
+import { formatoFechaHora } from '#shared/texto'
+import type { DetalleSolicitudDto, SolicitudesDirectorioDto } from '~~/server/services/registro-directorio'
+
+definePageMeta({ layout: 'plataforma', permiso: 'profesional.validar' })
+useSeoMeta({ title: 'Registro en el directorio médico' })
+
+const api = useApi()
+const toast = useToast()
+const NOMBRE: Record<string, string> = { PENDIENTE: 'Por revisar', APROBADA: 'Aprobada', RECHAZADA: 'Rechazada' }
+
+const POR_PAGINA = 25
+const filtro = ref('PENDIENTE')
+const busqueda = ref('')
+const q = refDebounced(busqueda, 300)
+const numeroPagina = ref(1)
+watch([filtro, q], () => (numeroPagina.value = 1))
+
+const { data: pagina, status, refresh } = await useAsyncData(
+  'directorio-solicitudes',
+  () => api<SolicitudesDirectorioDto>('/api/directorio/solicitudes', {
+    query: { estado: filtro.value === 'TODAS' ? undefined : filtro.value, q: q.value || undefined, pagina: numeroPagina.value, porPagina: POR_PAGINA },
+  }),
+  { watch: [filtro, q, numeroPagina] },
+)
+const pestanas = computed(() => [
+  { label: pagina.value?.pendientes ? `Por revisar (${pagina.value.pendientes})` : 'Por revisar', value: 'PENDIENTE' },
+  { label: 'Aprobadas', value: 'APROBADA' },
+  { label: 'Rechazadas', value: 'RECHAZADA' },
+  { label: 'Todas', value: 'TODAS' },
+])
+
+const abierto = ref(false)
+const d = ref<DetalleSolicitudDto | null>(null)
+const fichaPublicada = ref<string | null>(null)
+const rechazoAbierto = ref(false)
+async function abrir(id: string) {
+  d.value = null
+  fichaPublicada.value = null
+  abierto.value = true
+  d.value = await api<DetalleSolicitudDto>(`/api/directorio/solicitudes/${id}`)
+  fichaPublicada.value = d.value.cuentaExistente?.slug ?? null
+}
+
+const { enviando, error, enviar } = useEnvio()
+async function aprobar() {
+  const r = await enviar(() => api<{ slug: string | null }>(`/api/directorio/solicitudes/${d.value!.id}/aprobar`, { method: 'POST' }))
+  if (r.ok) {
+    toast.add({ title: 'Ficha publicada en el directorio médico', color: 'success', icon: 'i-lucide-check' })
+    await abrir(d.value!.id)
+    fichaPublicada.value = r.valor.slug ?? fichaPublicada.value
+    refresh()
+  }
+}
+function terminar(titulo: string) {
+  abierto.value = false
+  toast.add({ title: titulo, color: 'success', icon: 'i-lucide-check' })
+  refresh()
+}
+
+const copiado = ref(false)
+async function copiarEnlace() {
+  await navigator.clipboard.writeText(`${window.location.origin}/medicos/registro`)
+  copiado.value = true
+  setTimeout(() => (copiado.value = false), 2000)
+}
+</script>

@@ -9,6 +9,8 @@ import type * as Leaflet from 'leaflet'
 import { CHIAPAS } from '#shared/schemas/directorio-medico'
 
 const ubicacion = defineModel<[number, number] | null>({ default: null })
+/** Punto al que acercar el mapa cuando aún no hay pin (p. ej. el municipio elegido). */
+const props = defineProps<{ centro?: [number, number] | null, zoomCentro?: number }>()
 
 const contenedor = useTemplateRef<HTMLDivElement>('contenedor')
 let L: typeof Leaflet
@@ -36,13 +38,13 @@ function colocar(p: [number, number] | null, centrar: boolean) {
   else {
     pin.setLatLng(p)
   }
-  if (centrar) mapa.setView(p, Math.max(mapa.getZoom(), 16))
+  if (centrar) mapa.flyTo(p, Math.max(mapa.getZoom(), 17), { duration: 0.6 })
 }
 
 onMounted(async () => {
   L = await import('leaflet')
   if (!contenedor.value) return
-  mapa = L.map(contenedor.value, { center: ubicacion.value ?? CHIAPAS.centro, zoom: ubicacion.value ? 16 : 7 })
+  mapa = L.map(contenedor.value, { center: ubicacion.value ?? props.centro ?? CHIAPAS.centro, zoom: ubicacion.value ? 17 : props.centro ? props.zoomCentro ?? 14 : 7 })
   for (const c of MAPA_CALLES) L.tileLayer(c.url, c.opciones).addTo(mapa)
   mapa.on('click', (e: Leaflet.LeafletMouseEvent) => (ubicacion.value = [e.latlng.lat, e.latlng.lng]))
   colocar(ubicacion.value, false)
@@ -61,5 +63,9 @@ watch(ubicacion, (p) => {
   if (clave === ultimo) return
   ultimo = clave
   colocar(p, true)
+})
+
+watch(() => props.centro, (c) => {
+  if (c && mapa && !pin) mapa.flyTo(c, props.zoomCentro ?? 14, { duration: 0.6 })
 })
 </script>

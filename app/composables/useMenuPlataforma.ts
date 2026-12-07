@@ -52,6 +52,7 @@ const ADMINISTRACION: Seccion[] = [
     icon: 'i-lucide-users',
     destinos: [
       { label: 'Profesionales', icon: 'i-lucide-stethoscope', permiso: 'profesional.ver', to: '/plataforma/profesionales', descripcion: 'Padrón y validación de cédulas' },
+      { label: 'Registro en el directorio médico', icon: 'i-lucide-map-pinned', permiso: 'profesional.validar', to: '/plataforma/directorio-solicitudes', descripcion: 'Médicos que llenaron el formulario público: revisar y publicar' },
       { label: 'Solicitudes de afiliación', icon: 'i-lucide-file-check-2', algunPermiso: ['afiliacion.solicitar', 'afiliacion.validar', 'organizacion.administrar'], to: '/plataforma/afiliaciones', descripcion: 'Altas, bajas y cambios por aprobar' },
       { label: 'Usuarios y accesos', icon: 'i-lucide-user-cog', permiso: 'usuario.ver', to: '/plataforma/usuarios', descripcion: 'Cuentas, roles e invitaciones' },
     ],

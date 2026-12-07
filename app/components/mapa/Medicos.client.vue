@@ -127,35 +127,3 @@ watch(() => props.seleccionado, (slug) => {
 
 defineExpose({ encuadrarTodo })
 </script>
-
-<style>
-.mapa-medicos { z-index: 0; }
-.mapa-medicos .leaflet-container, .mapa-medicos.leaflet-container { font: inherit; }
-.mapa-medicos.permitir-zona { cursor: crosshair; }
-/* Mapa blanco en grises neutros: la base trae manzanas gris 239 y calles blancas, casi iguales
-   al blanco de la página. Brillo y contraste separan ambas (calles blancas, manzanas ~ gris 225),
-   sin teñir. Los nombres van en otra capa y no se alteran. */
-.mapa-claro.leaflet-container { background: #e6e6e6; }
-.mapa-claro .leaflet-tile-pane { filter: brightness(0.75) contrast(2); }
-/* Modo oscuro: el mismo mapa invertido, en grises oscuros; los nombres, en claro. */
-.dark .mapa-claro.leaflet-container { background: #1f1f22; }
-.dark .mapa-claro .leaflet-tile-pane { filter: invert(1) brightness(0.8) contrast(1.4); }
-.dark .mapa-claro .leaflet-overlay-pane .leaflet-layer { filter: invert(1) brightness(1.1); }
-.pin-medico {
-  position: relative; display: block; width: 30px; height: 30px;
-  border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-  background: var(--ui-primary); border: 3px solid #fff;
-  box-shadow: 0 4px 10px -2px rgb(0 0 0 / 0.35);
-}
-.pin-medico > span {
-  position: absolute; inset: 7px; border-radius: 9999px; background: #fff;
-}
-.mapa-medicos .leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.4; }
-.mapa-medicos .leaflet-popup-content p { margin: 0; }
-.mapa-medicos .ver-ficha { display: inline-block; margin-top: 4px; font-weight: 600; color: var(--ui-primary); }
-/* Controles discretos, acordes al sitio */
-.mapa-medicos .leaflet-control-zoom { border: 0 !important; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px -4px rgb(64 40 88 / 0.3); }
-.mapa-medicos .leaflet-control-zoom a { width: 38px; height: 38px; line-height: 38px; color: var(--color-marca-800); border-color: var(--ui-border) !important; }
-.mapa-medicos .leaflet-control-attribution { font-size: 10px; background: rgb(255 255 255 / 0.75); border-top-left-radius: 6px; }
-.mapa-medicos .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 12px 32px -8px rgb(64 40 88 / 0.35); }
-</style>
