@@ -507,14 +507,27 @@
 .dark .mapa-claro .leaflet-tile-pane { filter: invert(1) brightness(0.8) contrast(1.4); }
 .dark .mapa-claro .leaflet-overlay-pane .leaflet-layer { filter: invert(1) brightness(1.1); }
 .pin-medico {
-  position: relative; display: block; width: 30px; height: 30px;
+  /* Gota morada (rotada) con la cara del médico enderezada dentro. */
+  position: relative; display: block; width: 44px; height: 44px; margin: 1px;
   border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
   background: var(--ui-primary); border: 3px solid #fff;
-  box-shadow: 0 4px 10px -2px rgb(0 0 0 / 0.35);
+  box-shadow: 0 6px 14px -4px rgb(40 20 70 / 0.5);
+  transition: transform 160ms ease;
 }
-.pin-medico > span {
-  position: absolute; inset: 7px; border-radius: 9999px; background: #fff;
+.leaflet-marker-icon:hover .pin-medico, .leaflet-marker-icon:focus-visible .pin-medico { transform: rotate(-45deg) scale(1.12); }
+.leaflet-marker-icon:hover { z-index: 1000 !important; }
+.pin-cara {
+  position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+  border-radius: 9999px; object-fit: cover; transform: rotate(45deg); background: #fff;
 }
+.pin-cara-iniciales, .ventana-cara-iniciales {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--color-marca-100); color: var(--color-marca-800); font-weight: 700; letter-spacing: 0.02em;
+}
+.pin-cara-iniciales { font-size: 14px; }
+.ventana-medico { display: flex; gap: 10px; align-items: flex-start; }
+.ventana-cara { flex-shrink: 0; width: 48px; height: 48px; border-radius: 9999px; object-fit: cover; }
+.ventana-cara-iniciales { font-size: 16px; }
 .mapa-medicos .leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.4; }
 .mapa-medicos .leaflet-popup-content p { margin: 0; }
 .mapa-medicos .ver-ficha { display: inline-block; margin-top: 4px; font-weight: 600; color: var(--ui-primary); }

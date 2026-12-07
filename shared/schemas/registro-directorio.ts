@@ -37,53 +37,102 @@ const uuidOpcional = z.string().optional().nullable()
   .transform(v => (v ? v : null))
   .refine(v => !v || z.uuid().safeParse(v).success, 'Opción no válida')
 
-/** Campos del formulario (sin las reglas entre campos): permite validar paso por paso con .pick(). */
+/** CURP: 4 letras, fecha AAMMDD, sexo (H, M o X), estado, 3 consonantes, homoclave y dígito. */
+export const CURP = /^[A-Z][AEIOUX][A-Z]{2}\d{6}[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z\d]\d$/
+export const limpiarCurp = (v: string) => v.toUpperCase().replace(/[^A-Z\d]/g, '')
+
+/** Fecha AAAA-MM-DD (campo date del navegador), opcional. */
+const fechaOpcional = z.string().trim().optional().nullable()
+  .transform(v => (v ? v : null))
+  .refine(v => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))), 'Fecha no válida')
+
+/**
+ * Campos del formulario (sin las reglas entre campos): permite validar paso por paso con .pick().
+ * El orden es el de captura: nombre, RFC, CURP, cédulas, certificaciones, contacto y domicilio
+ * de trabajo; después, si quiere aparecer en el directorio, su ficha (foto, colegio, servicios).
+ */
 export const registroDirectorioBase = z.object({
-  // 1. Usted
+  // 1. Datos personales
   titulo: z.enum(['Dr.', 'Dra.']),
   nombre: requerido(80),
   apellidoPaterno: requerido(60),
   apellidoMaterno: opcional(60),
-  correo: z.string().trim().toLowerCase().pipe(z.email('Correo no válido').max(160)),
-  celular,
-  /** WhatsApp para pacientes, si es otro número que el celular. */
-  whatsapp: telefono,
-  // 2. Profesión
+  rfc: z.string().trim().transform(limpiarRfc).refine(v => RFC.test(v), 'Revise su RFC: 13 caracteres, como GORL900101AB1'),
+  curp: z.string().trim().transform(limpiarCurp).refine(v => CURP.test(v), 'Revise su CURP: 18 caracteres, como GORL900101MCSNPR09'),
+  // 2. Cédulas y certificaciones
   cedula: cedulaRequerida,
   especialidadId: uuidOpcional,
   /** Si su especialidad no está en la lista. */
   especialidadOtra: opcional(100),
   subespecialidadId: uuidOpcional,
   cedulaEspecialidad: cedulaOpcional,
-  /** Colegio de la Federación al que pertenece (slug): el directorio es para médicos colegiados. */
-  colegio: z.string({ error: 'Elija su colegio' }).trim().min(1, 'Elija su colegio').max(120),
-  // 3. Lugar de trabajo (hospital o institución)
+  /** Certificación vigente del consejo de su especialidad (o de medicina general). */
+  certConsejo: z.boolean().default(false),
+  certConsejoNombre: opcional(150),
+  certConsejoFolio: opcional(60),
+  certConsejoVigencia: fechaOpcional,
+  /** Certificación del CMM. */
+  certCmm: z.boolean().default(false),
+  certCmmFolio: opcional(60),
+  certCmmVigencia: fechaOpcional,
+  // 3. Contacto
+  correo: z.string().trim().toLowerCase().pipe(z.email('Correo no válido').max(160)),
+  celular,
+  /** WhatsApp para pacientes, si es otro número que el celular. */
+  whatsapp: telefono,
+  // 4. Domicilio de trabajo: hospital o institución y/o consultorio particular
   institucion: opcional(150),
   cargo: opcional(120),
   municipioTrabajoId: uuidOpcional,
-  mostrarInstitucion: z.boolean().default(false),
-  // 4. Consultorio
+  direccionTrabajo: opcional(200),
+  coloniaTrabajo: opcional(120),
+  codigoPostalTrabajo: z.string().trim().optional().nullable().transform(v => (v ? v : null))
+    .refine(v => !v || /^\d{5}$/.test(v), 'El código postal tiene 5 dígitos'),
   consultorios: z.array(consultorioSchema).max(MAX_CONSULTORIOS, `Máximo ${MAX_CONSULTORIOS} consultorios`).default([]),
-  // 5. Servicios
+  // Directorio médico: si quiere aparecer y con qué domicilios
+  apareceDirectorio: z.boolean({ error: 'Indique si quiere aparecer en el directorio' }),
+  /** Domicilio del hospital o institución en su ficha pública. */
+  mostrarInstitucion: z.boolean().default(false),
+  /** Índices de los consultorios que se publican. */
+  consultoriosPublicos: z.array(z.number().int().min(0).max(MAX_CONSULTORIOS - 1)).default([]),
+  // 5. Su ficha (sólo si aparece en el directorio)
+  /** Colegio de la Federación al que pertenece (slug). */
+  colegio: opcional(120),
   servicios: z.array(z.string().trim().min(1).max(80, 'Cada servicio con un máximo de 80 caracteres'))
     .max(MAX_SERVICIOS, `Máximo ${MAX_SERVICIOS} servicios`).default([])
     .transform(l => [...new Set(l.map(s => s.replace(/^[-•·*]\s*/, '')).filter(Boolean))]),
   semblanza: opcional(1500),
-  // 6. Datos fiscales (no se publican)
-  rfc: z.string().trim().transform(limpiarRfc).refine(v => RFC.test(v), 'Revise su RFC: 13 caracteres, como GORL900101AB1'),
+  /** Solicitudes anteriores: régimen y C.P. fiscal ya no se piden, pero se conservan si vienen. */
   regimenFiscal: z.string().optional().nullable().transform(v => (v ? v : null))
     .refine(v => !v || REGIMENES_FISCALES.some(r => r.clave === v), 'Régimen no válido'),
   codigoPostalFiscal: z.string().trim().optional().nullable().transform(v => (v ? v : null))
     .refine(v => !v || /^\d{5}$/.test(v), 'El código postal tiene 5 dígitos'),
   // Consentimientos
   aceptaAviso: z.literal(true, 'Debe aceptar el aviso de privacidad'),
-  autorizaPublicar: z.literal(true, 'Debe autorizar la publicación de su ficha'),
+  autorizaPublicar: z.boolean().default(false),
   /** Trampa para robots: un campo oculto que una persona nunca llena. */
   sitioWeb: z.string().max(0).optional(),
 })
 
 export const registroDirectorioSchema = registroDirectorioBase
-  .refine(d => d.especialidadId || d.especialidadOtra || !d.subespecialidadId, { path: ['subespecialidadId'], message: 'Elija primero la especialidad' })
+  .superRefine((d, ctx) => {
+    const falta = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
+    if (d.subespecialidadId && !d.especialidadId && !d.especialidadOtra) falta('subespecialidadId', 'Elija primero la especialidad')
+    if (d.certConsejo && !d.certConsejoNombre) falta('certConsejoNombre', 'Escriba el nombre del consejo')
+    if (d.certConsejo && !d.certConsejoVigencia) falta('certConsejoVigencia', 'Indique hasta cuándo está vigente')
+    if (d.certCmm && !d.certCmmVigencia) falta('certCmmVigencia', 'Indique hasta cuándo está vigente')
+    if (d.institucion) {
+      if (!d.municipioTrabajoId) falta('municipioTrabajoId', 'Elija el municipio')
+      if (!d.direccionTrabajo) falta('direccionTrabajo', 'Escriba la calle y el número')
+    }
+    if (!d.institucion && !d.consultorios.length) falta('institucion', 'Indique al menos un domicilio de trabajo')
+    if (d.consultoriosPublicos.some(i => i >= d.consultorios.length)) falta('consultoriosPublicos', 'Consultorio no válido')
+    if (d.apareceDirectorio) {
+      if (!d.consultoriosPublicos.length && !(d.mostrarInstitucion && d.institucion)) falta('consultoriosPublicos', 'Elija qué domicilio aparecerá en el directorio')
+      if (!d.colegio) falta('colegio', 'Elija su colegio')
+      if (!d.autorizaPublicar) falta('autorizaPublicar', 'Debe autorizar la publicación de su ficha')
+    }
+  })
 
 export type RegistroDirectorioInput = z.input<typeof registroDirectorioSchema>
 export type RegistroDirectorioDatos = z.output<typeof registroDirectorioSchema>

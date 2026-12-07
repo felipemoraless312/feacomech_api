@@ -1,7 +1,8 @@
 // Registro público en el directorio médico. Un médico llena /medicos/registro (sin cuenta); la
 // solicitud queda PENDIENTE hasta que la Federación la revisa. Al aprobarla se crea (o completa,
-// si el correo ya tenía cuenta) su usuario con perfil validado, consultorios, servicios y foto, y
-// la ficha se publica en /medicos. Los datos fiscales se quedan en la solicitud: nunca se publican.
+// si el correo ya tenía cuenta) su usuario con perfil validado y consultorios. Si pidió aparecer
+// en el directorio, su ficha se publica en /medicos sólo con los domicilios que eligió; si no,
+// queda como registro en el padrón. RFC, CURP y certificaciones se quedan en la solicitud.
 import { randomBytes } from 'node:crypto'
 import { createError } from 'h3'
 import type { z } from 'zod'
@@ -50,7 +51,7 @@ async function validarCatalogos(d: RegistroDirectorioDatos) {
       throw createError({ statusCode: 400, message: 'Subespecialidad no válida' })
     }
   }
-  if (!COLEGIOS_AFILIADOS.some(c => c.slug === d.colegio)) throw createError({ statusCode: 400, message: 'Colegio no válido' })
+  if (d.colegio && !COLEGIOS_AFILIADOS.some(c => c.slug === d.colegio)) throw createError({ statusCode: 400, message: 'Colegio no válido' })
 }
 
 /**
@@ -112,11 +113,30 @@ export async function listarSolicitudes(q: z.output<typeof solicitudesDirectorio
     total, pagina: q.pagina, porPagina: q.porPagina, pendientes,
     datos: filas.map(({ datos, ...f }) => {
       const d = datos as unknown as RegistroDirectorioDatos
-      return { ...f, titulo: d.titulo, especialidad: (d.especialidadId && esp.get(d.especialidadId)) || d.especialidadOtra || null, consultorios: d.consultorios.length }
+      return { ...f, titulo: d.titulo, apareceDirectorio: apareceEn(d), especialidad: (d.especialidadId && esp.get(d.especialidadId)) || d.especialidadOtra || null, consultorios: d.consultorios.length }
     }),
   }
 }
 export type SolicitudesDirectorioDto = Awaited<ReturnType<typeof listarSolicitudes>>
+
+/** Solicitudes anteriores al cambio no traían la pregunta: autorizaban aparecer con todo. */
+const apareceEn = (d: RegistroDirectorioDatos) => d.apareceDirectorio !== false
+
+/**
+ * Domicilios que se publican en la ficha: los consultorios elegidos y, si lo pidió, el del
+ * hospital o institución (se guarda como un consultorio más, con el nombre de la institución).
+ */
+function domiciliosPublicos(d: RegistroDirectorioDatos) {
+  const elegidos = d.consultoriosPublicos ?? d.consultorios.map((_, i) => i)
+  const lista = d.consultorios.filter((_, i) => elegidos.includes(i))
+  if (d.mostrarInstitucion && d.institucion && d.direccionTrabajo && d.municipioTrabajoId) {
+    lista.push({
+      nombre: d.institucion, direccion: d.direccionTrabajo, colonia: d.coloniaTrabajo ?? null, codigoPostal: d.codigoPostalTrabajo ?? null,
+      municipioId: d.municipioTrabajoId, telefono: null, whatsapp: null, horario: null, mapaUrl: null, latitud: null, longitud: null,
+    })
+  }
+  return lista
+}
 
 async function nombresEspecialidad(ids: (string | null | undefined)[]) {
   const unicos = [...new Set(ids.filter((x): x is string => !!x))]
@@ -146,7 +166,8 @@ export async function detalleSolicitud(id: string) {
     colegioNombre: COLEGIOS_AFILIADOS.find(c => c.slug === d.colegio)?.nombre ?? null,
     municipioTrabajo: d.municipioTrabajoId ? municipios.get(d.municipioTrabajoId) ?? null : null,
     regimenNombre: nombreRegimen(d.regimenFiscal),
-    consultorios: d.consultorios.map(c => ({ ...c, municipio: municipios.get(c.municipioId) ?? null })),
+    consultorios: d.consultorios.map((c, i) => ({ ...c, municipio: municipios.get(c.municipioId) ?? null, publico: apareceEn(d) && (d.consultoriosPublicos ?? [i]).includes(i) })),
+    apareceDirectorio: apareceEn(d),
     cuentaExistente: cuenta ? { slug: cuenta.perfil?.slug ?? null } : null,
   }
 }
@@ -202,19 +223,20 @@ export async function aprobarSolicitud(id: string, ctx: ContextoAuditoria & { us
       institucionTrabajo: p?.institucionTrabajo ?? d.institucion,
       cargoInstitucional: p?.cargoInstitucional ?? d.cargo,
     }
-    // Ficha pública: lo que el médico acaba de enviar.
-    const ficha = {
-      mostrarInstitucion: d.mostrarInstitucion,
-      semblanza: d.semblanza,
-      servicios: d.servicios.length ? d.servicios.join('\n') : null,
-      publicarDirectorio: true,
-      consentimientoEn: s.creadoEn,
-      estadoValidacion: 'VALIDADO' as const,
-      validadoPorId: ctx.usuarioId,
-      validadoEn: ahora,
-      motivoRechazo: null,
-      directorioAprobadoEn: ahora,
-    }
+    // Ficha pública: lo que el médico acaba de enviar (si no quiere aparecer, sólo se valida).
+    const aparece = apareceEn(d)
+    const validacion = { estadoValidacion: 'VALIDADO' as const, validadoPorId: ctx.usuarioId, validadoEn: ahora, motivoRechazo: null }
+    const ficha = aparece
+      ? {
+          ...validacion,
+          mostrarInstitucion: d.mostrarInstitucion,
+          semblanza: d.semblanza,
+          servicios: d.servicios.length ? d.servicios.join('\n') : null,
+          publicarDirectorio: true,
+          consentimientoEn: s.creadoEn,
+          directorioAprobadoEn: ahora,
+        }
+      : { ...validacion, mostrarInstitucion: false, publicarDirectorio: false }
     await tx.perfilProfesional.upsert({
       where: { usuarioId: u.id },
       create: { usuarioId: u.id, ...identidad, ...ficha },
@@ -222,15 +244,18 @@ export async function aprobarSolicitud(id: string, ctx: ContextoAuditoria & { us
     })
 
     // Foto: la de la solicitud pasa a pública si el perfil no tenía una.
-    if (s.fotoId && !p?.fotoId) {
+    if (aparece && s.fotoId && !p?.fotoId) {
       await tx.archivo.update({ where: { id: s.fotoId }, data: { visibilidad: 'PUBLICO' } })
       await tx.solicitudDirectorio.update({ where: { id }, data: { fotoId: null } })
       await tx.perfilProfesional.update({ where: { usuarioId: u.id }, data: { fotoId: s.fotoId } })
     }
 
-    if (d.consultorios.length) {
+    // En la ficha sólo quedan los domicilios que eligió publicar; sin directorio se guardan sus
+    // consultorios (no se ven mientras la ficha no esté publicada).
+    const domicilios = aparece ? domiciliosPublicos(d) : d.consultorios
+    if (domicilios.length) {
       await tx.consultorio.deleteMany({ where: { usuarioId: u.id } })
-      await tx.consultorio.createMany({ data: d.consultorios.map((c, orden) => ({ ...c, usuarioId: u.id, orden })) })
+      await tx.consultorio.createMany({ data: domicilios.map((c, orden) => ({ ...c, usuarioId: u.id, orden })) })
     }
     await asegurarSlug(tx, u.id)
 

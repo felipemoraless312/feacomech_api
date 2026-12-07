@@ -1,7 +1,8 @@
-<!-- Registro en el directorio médico: enlace público para que cada médico capture sus datos.
-     Seis pasos cortos (sus datos, profesión, trabajo, consultorio, servicios, datos fiscales),
-     validados paso a paso. El avance se guarda en el navegador para retomarlo. La Federación
-     revisa la solicitud antes de publicar la ficha; los datos fiscales nunca se publican. -->
+<!-- Registro de médicos: enlace público para que cada médico capture sus datos en este orden:
+     nombre, RFC, CURP, cédulas, certificaciones, contacto y domicilio de trabajo. Después elige si
+     aparece en el directorio médico y con qué domicilios; sólo entonces se piden foto, colegio y
+     servicios. Validado paso a paso; el avance se guarda en el navegador para retomarlo. La
+     Federación revisa la solicitud antes de publicar nada. -->
 <template>
   <div class="relative bg-[#f6f3fa] pb-24 dark:bg-marca-950 lg:pb-16">
     <!-- Banda morada del directorio -->
@@ -20,10 +21,10 @@
           <span class="font-medium text-white">Registro</span>
         </nav>
         <h1 class="mt-4 max-w-3xl font-display text-[2rem] font-bold leading-[1.05] tracking-tight text-balance sm:text-5xl">
-          Aparezca en el directorio médico de Chiapas
+          Registro de médicos de Chiapas
         </h1>
         <p class="mt-3 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
-          Sus pacientes lo encontrarán por especialidad y cercanía, con su consultorio en el mapa y contacto directo.
+          Registre sus datos profesionales en la Federación y, si lo desea, aparezca en el directorio médico para que sus pacientes lo encuentren.
         </p>
         <ul class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/85">
           <li class="flex items-center gap-2">
@@ -49,7 +50,11 @@
           Recibimos sus datos, {{ form.titulo }} {{ form.apellidoPaterno }}
         </h2>
         <p class="mx-auto mt-3 max-w-md leading-relaxed text-toned">
-          La Federación revisará su cédula y su información. Cuando su ficha esté publicada aparecerá en el directorio médico; si falta algo, le escribiremos a <strong class="text-highlighted">{{ form.correo }}</strong>.
+          La Federación revisará su cédula y su información.
+          <template v-if="form.apareceDirectorio">
+            Cuando su ficha esté publicada aparecerá en el directorio médico;
+          </template>
+          si falta algo, le escribiremos a <strong class="text-highlighted">{{ form.correo }}</strong>.
         </p>
         <div class="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
           <UButton to="/medicos" label="Ver el directorio médico" size="lg" icon="i-lucide-map" />
@@ -101,10 +106,10 @@
           <div class="p-5 sm:p-8 lg:p-10">
             <header class="mb-8">
               <h2 class="font-display text-[1.65rem] font-bold leading-tight tracking-tight text-highlighted text-balance sm:text-3xl">
-                {{ PASOS[paso]!.titulo }}
+                {{ PASOS[paso]?.titulo }}
               </h2>
               <p class="mt-2 max-w-xl text-toned">
-                {{ PASOS[paso]!.ayuda }}
+                {{ PASOS[paso]?.ayuda }}
               </p>
             </header>
 
@@ -112,10 +117,9 @@
             <input v-model="form.sitioWeb" type="text" name="sitio-web" tabindex="-1" autocomplete="off" class="absolute -left-[9999px] size-px opacity-0" aria-hidden="true">
 
             <Transition :name="direccion === 1 ? 'paso-adelante' : 'paso-atras'" mode="out-in">
-              <!-- 1. Sus datos -->
-              <div v-if="paso === 0" key="0" class="space-y-6">
+              <!-- 1. Datos personales: nombre, RFC y CURP -->
+              <div v-if="pasoId === 'personales'" key="personales" class="space-y-6">
                 <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-                  <!-- Foto -->
                   <button type="button" class="group relative mx-auto size-28 shrink-0 overflow-hidden rounded-full bg-elevated ring-1 ring-default transition hover:ring-primary sm:mx-0" :aria-label="fotoUrl ? 'Cambiar foto' : 'Agregar foto'" @click="selectorFoto?.click()">
                     <img v-if="fotoUrl" :src="fotoUrl" alt="" class="size-full object-cover">
                     <span v-else class="flex size-full flex-col items-center justify-center gap-1 text-muted">
@@ -127,10 +131,10 @@
                   <input ref="selectorFoto" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="elegirFoto">
                   <div class="text-center sm:text-left">
                     <p class="font-medium text-highlighted">
-                      Su foto para la ficha
+                      Su fotografía
                     </p>
                     <p class="mt-1 text-sm text-muted">
-                      Opcional, pero recomendada: de frente, con buena luz. Las fichas con foto inspiran más confianza.
+                      Opcional, pero recomendada: de frente, con buena luz. Si aparece en el directorio, las fichas con foto inspiran más confianza.
                     </p>
                   </div>
                 </div>
@@ -162,24 +166,33 @@
                 </p>
 
                 <div class="grid gap-4 sm:grid-cols-2">
-                  <UFormField label="Correo electrónico" required :error="errores.correo" help="Para avisarle cuando su ficha esté publicada.">
-                    <UInput v-model="form.correo" type="email" inputmode="email" autocomplete="email" size="xl" icon="i-lucide-mail" class="w-full" />
+                  <UFormField label="RFC" required :error="errores.rfc" help="13 caracteres, con homoclave.">
+                    <UInput v-model="form.rfc" maxlength="13" placeholder="GORL900101AB1" size="xl" class="w-full font-medium tracking-[0.12em] uppercase" autocomplete="off" @update:model-value="v => form.rfc = String(v).toUpperCase()">
+                      <template #trailing>
+                        <UIcon v-if="rfcValido" name="i-lucide-circle-check" class="size-5 text-success" />
+                      </template>
+                    </UInput>
                   </UFormField>
-                  <UFormField label="Celular" required :error="errores.celular" help="10 dígitos. No se publica.">
-                    <UInput v-model="form.celular" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="961 000 0000" size="xl" icon="i-lucide-smartphone" class="w-full" />
+                  <UFormField label="CURP" required :error="errores.curp">
+                    <UInput v-model="form.curp" maxlength="18" placeholder="GORL900101MCSNPR09" size="xl" class="w-full font-medium tracking-[0.12em] uppercase" autocomplete="off" @update:model-value="v => form.curp = String(v).toUpperCase()">
+                      <template #trailing>
+                        <UIcon v-if="curpValida" name="i-lucide-circle-check" class="size-5 text-success" />
+                      </template>
+                    </UInput>
+                    <template #help>
+                      18 caracteres. ¿No la recuerda? Consúltela en
+                      <a href="https://www.gob.mx/curp/" target="_blank" rel="noopener" class="font-medium text-primary underline-offset-2 hover:underline">gob.mx/curp</a>.
+                    </template>
                   </UFormField>
                 </div>
-
-                <div class="rounded-2xl bg-elevated/60 p-4">
-                  <USwitch v-model="form.whatsappMismo" label="Mis pacientes pueden escribirme por WhatsApp a este celular" />
-                  <UFormField v-if="!form.whatsappMismo" label="WhatsApp para pacientes" hint="Opcional" :error="errores.whatsapp" class="mt-4">
-                    <UInput v-model="form.whatsapp" type="tel" inputmode="tel" placeholder="961 000 0000" size="lg" icon="i-lucide-message-circle" class="w-full" />
-                  </UFormField>
+                <div class="flex gap-3 rounded-2xl bg-marca-50 p-4 text-sm text-marca-900 dark:bg-white/5 dark:text-white/85">
+                  <UIcon name="i-lucide-lock-keyhole" class="mt-0.5 size-5 shrink-0 text-marca-700 dark:text-white" />
+                  <p>Su RFC y su CURP son sólo para la Federación. <strong>Nunca se publican.</strong></p>
                 </div>
               </div>
 
-              <!-- 2. Profesión -->
-              <div v-else-if="paso === 1" key="1" class="space-y-6">
+              <!-- 2. Cédulas y certificaciones -->
+              <div v-else-if="pasoId === 'profesion'" key="profesion" class="space-y-6">
                 <UFormField label="Cédula profesional" required :error="errores.cedula">
                   <UInput v-model="form.cedula" inputmode="numeric" maxlength="8" placeholder="7 u 8 dígitos" size="xl" icon="i-lucide-id-card" class="w-full sm:max-w-xs" />
                   <template #help>
@@ -196,24 +209,88 @@
                 </UFormField>
 
                 <div v-if="esEspecialista" class="grid gap-4 sm:grid-cols-2">
-                  <UFormField v-if="subespecialidades.length" label="Subespecialidad" hint="Opcional" :error="errores.subespecialidadId" class="sm:col-span-2">
-                    <USelectMenu v-model="form.subespecialidadId" :items="subespecialidades" value-key="value" size="xl" placeholder="Ninguna" class="w-full" />
+                  <UFormField label="Cédula de especialidad" hint="Si la tiene" :error="errores.cedulaEspecialidad">
+                    <UInput v-model="form.cedulaEspecialidad" inputmode="numeric" maxlength="8" placeholder="7 u 8 dígitos" size="xl" icon="i-lucide-id-card" class="w-full" />
                   </UFormField>
-                  <UFormField label="Cédula de especialidad" hint="Opcional" :error="errores.cedulaEspecialidad">
-                    <UInput v-model="form.cedulaEspecialidad" inputmode="numeric" maxlength="8" size="xl" class="w-full" />
+                  <UFormField v-if="subespecialidades.length" label="Subespecialidad" hint="Opcional" :error="errores.subespecialidadId">
+                    <USelectMenu v-model="form.subespecialidadId" :items="subespecialidades" value-key="value" size="xl" placeholder="Ninguna" class="w-full" />
                   </UFormField>
                 </div>
 
-                <UFormField label="¿A qué colegio pertenece?" required :error="errores.colegio" help="El directorio es para médicos colegiados en la Federación.">
-                  <USelectMenu v-model="form.colegio" :items="opcionesColegio" value-key="value" size="xl" icon="i-lucide-landmark" placeholder="Elija su colegio" :search-input="{ placeholder: 'Escriba para buscar…' }" class="w-full" />
-                </UFormField>
+                <!-- Certificación de consejo -->
+                <section class="rounded-2xl p-4 ring-1 ring-default sm:p-5">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-highlighted">
+                        Certificación de consejo
+                      </p>
+                      <p class="text-sm text-muted">
+                        Del consejo de su especialidad o de medicina general.
+                      </p>
+                    </div>
+                    <RegistroMedicoSiNo v-model="form.certConsejo" etiqueta="¿Está certificado por un consejo?" />
+                  </div>
+                  <div v-if="form.certConsejo" class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <UFormField label="Consejo que lo certifica" required :error="errores.certConsejoNombre" class="sm:col-span-2">
+                      <UInput v-model="form.certConsejoNombre" placeholder="Ej.: Consejo Mexicano de Medicina Interna" size="xl" icon="i-lucide-award" class="w-full" />
+                    </UFormField>
+                    <UFormField label="Número de certificado" hint="Si lo tiene a la mano" :error="errores.certConsejoFolio">
+                      <UInput v-model="form.certConsejoFolio" size="xl" class="w-full" />
+                    </UFormField>
+                    <UFormField label="Vigente hasta" required :error="errores.certConsejoVigencia">
+                      <UInput v-model="form.certConsejoVigencia" type="date" size="xl" class="w-full" />
+                    </UFormField>
+                  </div>
+                </section>
+
+                <!-- Certificación CMM -->
+                <section class="rounded-2xl p-4 ring-1 ring-default sm:p-5">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-highlighted">
+                        Certificación CMM
+                      </p>
+                      <p class="text-sm text-muted">
+                        Colegio Médico de México.
+                      </p>
+                    </div>
+                    <RegistroMedicoSiNo v-model="form.certCmm" etiqueta="¿Tiene la certificación CMM?" />
+                  </div>
+                  <div v-if="form.certCmm" class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <UFormField label="Número de certificado" hint="Si lo tiene a la mano" :error="errores.certCmmFolio">
+                      <UInput v-model="form.certCmmFolio" size="xl" class="w-full" />
+                    </UFormField>
+                    <UFormField label="Vigente hasta" required :error="errores.certCmmVigencia">
+                      <UInput v-model="form.certCmmVigencia" type="date" size="xl" class="w-full" />
+                    </UFormField>
+                  </div>
+                </section>
               </div>
 
-              <!-- 3. Dónde atiende -->
-              <div v-else-if="paso === 2" key="2" class="space-y-8">
+              <!-- 3. Contacto -->
+              <div v-else-if="pasoId === 'contacto'" key="contacto" class="space-y-6">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <UFormField label="Correo electrónico" required :error="errores.correo" help="Para avisarle cuando revisemos sus datos.">
+                    <UInput v-model="form.correo" type="email" inputmode="email" autocomplete="email" size="xl" icon="i-lucide-mail" class="w-full" />
+                  </UFormField>
+                  <UFormField label="Teléfono celular" required :error="errores.celular" help="10 dígitos. No se publica.">
+                    <UInput v-model="form.celular" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="961 000 0000" size="xl" icon="i-lucide-smartphone" class="w-full" />
+                  </UFormField>
+                </div>
+
+                <div class="rounded-2xl bg-elevated/60 p-4">
+                  <USwitch v-model="form.whatsappMismo" label="Uso WhatsApp en este mismo número" />
+                  <UFormField v-if="!form.whatsappMismo" label="Número de WhatsApp" hint="Opcional" :error="errores.whatsapp" class="mt-4">
+                    <UInput v-model="form.whatsapp" type="tel" inputmode="tel" placeholder="961 000 0000" size="lg" icon="i-lucide-message-circle" class="w-full" />
+                  </UFormField>
+                </div>
+              </div>
+
+              <!-- 4. Domicilio de trabajo -->
+              <div v-else-if="pasoId === 'trabajo'" key="trabajo" class="space-y-8">
                 <div>
                   <p class="mb-3 text-sm text-muted">
-                    Puede elegir las dos.
+                    ¿Dónde trabaja? Puede elegir las dos.
                   </p>
                   <div class="grid gap-3 sm:grid-cols-2">
                     <button
@@ -241,26 +318,12 @@
                   </p>
                 </div>
 
-                <!-- Consultorio -->
-                <template v-if="form.atiendeConsultorio">
-                  <section v-for="(c, i) in form.consultorios" :key="i" class="border-t border-default pt-7">
-                    <header class="mb-5 flex items-center justify-between gap-3">
-                      <h3 class="font-display text-xl font-semibold text-highlighted">
-                        {{ form.consultorios.length > 1 ? `Consultorio ${i + 1}` : 'Su consultorio' }}
-                      </h3>
-                      <UButton v-if="form.consultorios.length > 1" label="Quitar" icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="form.consultorios.splice(i, 1)" />
-                    </header>
-                    <RegistroMedicoConsultorio v-model="form.consultorios[i]!" :municipios="catalogos?.municipios ?? []" :errores="errores" :prefijo="`consultorios.${i}`" />
-                  </section>
-                  <UButton v-if="form.consultorios.length < MAX_CONSULTORIOS" label="Agregar otro consultorio" icon="i-lucide-plus" color="neutral" variant="soft" size="lg" block @click="agregarConsultorio" />
-                </template>
-
                 <!-- Hospital o institución -->
                 <section v-if="form.atiendeInstitucion" class="space-y-4 border-t border-default pt-7">
                   <h3 class="font-display text-xl font-semibold text-highlighted">
                     Hospital o institución
                   </h3>
-                  <UFormField label="¿Dónde trabaja?" required :error="errores.institucion">
+                  <UFormField label="Nombre del hospital o institución" required :error="errores.institucion">
                     <UInput v-model="form.institucion" placeholder="Ej.: Hospital General de Zona No. 2" size="xl" icon="i-lucide-hospital" class="w-full" />
                   </UFormField>
                   <div class="-mt-1 flex flex-wrap gap-1.5">
@@ -268,35 +331,120 @@
                       {{ ins }}
                     </button>
                   </div>
-                  <div class="grid gap-4 sm:grid-cols-2">
-                    <UFormField label="Municipio" :error="errores.municipioTrabajoId">
-                      <USelectMenu v-model="form.municipioTrabajoId" :items="opcionesMunicipio" value-key="value" size="xl" icon="i-lucide-map-pin" placeholder="Elija el municipio" :search-input="{ placeholder: 'Escriba para buscar…' }" class="w-full" />
+                  <UFormField label="Puesto" hint="Opcional" :error="errores.cargo">
+                    <UInput v-model="form.cargo" placeholder="Ej.: Médico adscrito" size="xl" class="w-full" />
+                  </UFormField>
+                  <UFormField label="Municipio" required :error="errores.municipioTrabajoId">
+                    <USelectMenu v-model="form.municipioTrabajoId" :items="opcionesMunicipio" value-key="value" size="xl" icon="i-lucide-map-pin" placeholder="Elija el municipio" :search-input="{ placeholder: 'Escriba para buscar…' }" class="w-full" />
+                  </UFormField>
+                  <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                    <UFormField label="Colonia o barrio" :error="errores.coloniaTrabajo">
+                      <UInput v-model="form.coloniaTrabajo" size="xl" class="w-full" />
                     </UFormField>
-                    <UFormField label="Puesto" hint="Opcional" :error="errores.cargo">
-                      <UInput v-model="form.cargo" placeholder="Ej.: Médico adscrito" size="xl" class="w-full" />
+                    <UFormField label="Código postal" :error="errores.codigoPostalTrabajo">
+                      <UInput v-model="form.codigoPostalTrabajo" inputmode="numeric" maxlength="5" size="xl" class="w-full" />
                     </UFormField>
                   </div>
-                  <USwitch v-model="form.mostrarInstitucion" label="Mostrar este lugar en mi ficha pública" class="pt-1" />
+                  <UFormField label="Calle y número" required :error="errores.direccionTrabajo">
+                    <UInput v-model="form.direccionTrabajo" placeholder="Ej.: Blvd. Belisario Domínguez 1000" size="xl" class="w-full" />
+                  </UFormField>
                 </section>
+
+                <!-- Consultorio particular -->
+                <template v-if="form.atiendeConsultorio">
+                  <section v-for="(c, i) in form.consultorios" :key="i" class="border-t border-default pt-7">
+                    <header class="mb-5 flex items-center justify-between gap-3">
+                      <h3 class="font-display text-xl font-semibold text-highlighted">
+                        {{ form.consultorios.length > 1 ? `Consultorio particular ${i + 1}` : 'Consultorio particular' }}
+                      </h3>
+                      <UButton v-if="form.consultorios.length > 1" label="Quitar" icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="quitarConsultorio(i)" />
+                    </header>
+                    <RegistroMedicoConsultorio v-model="form.consultorios[i]!" :municipios="catalogos?.municipios ?? []" :errores="errores" :prefijo="`consultorios.${i}`" />
+                  </section>
+                  <UButton v-if="form.consultorios.length < MAX_CONSULTORIOS" label="Agregar otro consultorio" icon="i-lucide-plus" color="neutral" variant="soft" size="lg" block @click="agregarConsultorio" />
+                </template>
               </div>
 
-              <!-- 4. Servicios -->
-              <div v-else-if="paso === 3" key="3" class="space-y-6">
+              <!-- 5. Directorio médico: ¿aparece? ¿con qué domicilio? -->
+              <div v-else-if="pasoId === 'directorio'" key="directorio" class="space-y-7">
+                <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="¿Quiere aparecer en el directorio médico?">
+                  <button
+                    v-for="o in OPCIONES_DIRECTORIO"
+                    :key="String(o.valor)"
+                    type="button"
+                    role="radio"
+                    :aria-checked="form.apareceDirectorio === o.valor"
+                    class="relative flex items-start gap-3 rounded-2xl p-4 text-left ring-1 transition"
+                    :class="form.apareceDirectorio === o.valor ? 'bg-marca-50 ring-2 ring-marca-600 dark:bg-white/5' : 'ring-default hover:ring-marca-300'"
+                    @click="elegirDirectorio(o.valor)"
+                  >
+                    <span class="flex size-10 shrink-0 items-center justify-center rounded-xl" :class="form.apareceDirectorio === o.valor ? 'bg-marca-700 text-white' : 'bg-elevated text-muted'">
+                      <UIcon :name="o.icono" class="size-5" />
+                    </span>
+                    <span class="min-w-0 pr-6">
+                      <span class="block font-semibold text-highlighted">{{ o.titulo }}</span>
+                      <span class="block text-sm text-muted">{{ o.detalle }}</span>
+                    </span>
+                    <UIcon v-if="form.apareceDirectorio === o.valor" name="i-lucide-circle-check" class="absolute top-4 right-4 size-5 text-marca-700 dark:text-white" />
+                  </button>
+                </div>
+                <p v-if="errores.apareceDirectorio" class="-mt-4 text-sm text-error">
+                  {{ errores.apareceDirectorio }}
+                </p>
+
+                <div v-if="form.apareceDirectorio">
+                  <p class="font-medium text-highlighted">
+                    ¿Qué domicilio quiere que aparezca?
+                  </p>
+                  <p class="mt-0.5 mb-3 text-sm text-muted">
+                    Puede elegir más de uno. Los que no elija no se publican.
+                  </p>
+                  <div class="space-y-2">
+                    <button
+                      v-for="dom in domicilios"
+                      :key="dom.clave"
+                      type="button"
+                      role="checkbox"
+                      :aria-checked="dom.elegido"
+                      class="flex w-full items-start gap-3 rounded-2xl p-4 text-left ring-1 transition"
+                      :class="dom.elegido ? 'bg-marca-50 ring-2 ring-marca-600 dark:bg-white/5' : 'ring-default hover:ring-marca-300'"
+                      @click="alternarDomicilio(dom.clave)"
+                    >
+                      <UIcon :name="dom.elegido ? 'i-lucide-square-check' : 'i-lucide-square'" class="mt-0.5 size-5 shrink-0" :class="dom.elegido ? 'text-marca-700 dark:text-white' : 'text-dimmed'" />
+                      <UIcon :name="dom.icono" class="mt-0.5 size-5 shrink-0 text-muted" />
+                      <span class="min-w-0">
+                        <span class="block font-semibold text-highlighted">{{ dom.titulo }}</span>
+                        <span class="block text-sm text-muted">{{ dom.direccion }}</span>
+                      </span>
+                    </button>
+                  </div>
+                  <p v-if="errores.consultoriosPublicos" class="mt-2 text-sm text-error">
+                    {{ errores.consultoriosPublicos }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- 6. Su ficha (sólo si aparece en el directorio) -->
+              <div v-else-if="pasoId === 'ficha'" key="ficha" class="space-y-7">
+                <UFormField label="¿A qué colegio pertenece?" required :error="errores.colegio" help="El directorio es para médicos colegiados en la Federación.">
+                  <USelectMenu v-model="form.colegio" :items="opcionesColegio" value-key="value" size="xl" icon="i-lucide-landmark" placeholder="Elija su colegio" :search-input="{ placeholder: 'Escriba para buscar…' }" class="w-full" />
+                </UFormField>
+
                 <div>
                   <p class="mb-2 text-sm font-medium text-highlighted">
-                    Toque los que ofrece
+                    ¿Qué atiende? Toque los servicios que ofrece
                   </p>
                   <div class="flex flex-wrap gap-2">
                     <button
-                      v-for="s in sugerencias"
-                      :key="s"
+                      v-for="sv in sugerencias"
+                      :key="sv"
                       type="button"
                       class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 transition active:scale-95"
-                      :class="form.servicios.includes(s) ? 'bg-marca-700 text-white ring-marca-700' : 'text-toned ring-default hover:ring-marca-300'"
-                      :aria-pressed="form.servicios.includes(s)"
-                      @click="alternarServicio(s)"
+                      :class="form.servicios.includes(sv) ? 'bg-marca-700 text-white ring-marca-700' : 'text-toned ring-default hover:ring-marca-300'"
+                      :aria-pressed="form.servicios.includes(sv)"
+                      @click="alternarServicio(sv)"
                     >
-                      <UIcon :name="form.servicios.includes(s) ? 'i-lucide-check' : 'i-lucide-plus'" class="size-3.5" />{{ s }}
+                      <UIcon :name="form.servicios.includes(sv) ? 'i-lucide-check' : 'i-lucide-plus'" class="size-3.5" />{{ sv }}
                     </button>
                   </div>
                 </div>
@@ -309,9 +457,9 @@
                 </UFormField>
 
                 <div v-if="propios.length" class="flex flex-wrap gap-2">
-                  <span v-for="s in propios" :key="s" class="inline-flex items-center gap-1 rounded-full bg-marca-700 py-1.5 pr-1.5 pl-3.5 text-sm font-medium text-white">
-                    {{ s }}
-                    <button type="button" class="rounded-full p-0.5 hover:bg-white/20" :aria-label="`Quitar ${s}`" @click="alternarServicio(s)">
+                  <span v-for="sv in propios" :key="sv" class="inline-flex items-center gap-1 rounded-full bg-marca-700 py-1.5 pr-1.5 pl-3.5 text-sm font-medium text-white">
+                    {{ sv }}
+                    <button type="button" class="rounded-full p-0.5 hover:bg-white/20" :aria-label="`Quitar ${sv}`" @click="alternarServicio(sv)">
                       <UIcon name="i-lucide-x" class="size-3.5" />
                     </button>
                   </span>
@@ -325,30 +473,8 @@
                 </UFormField>
               </div>
 
-              <!-- 5. Datos fiscales y envío -->
-              <div v-else key="4" class="space-y-7">
-                <div class="flex gap-3 rounded-2xl bg-marca-50 p-4 text-sm text-marca-900 dark:bg-white/5 dark:text-white/85">
-                  <UIcon name="i-lucide-lock-keyhole" class="mt-0.5 size-5 shrink-0 text-marca-700 dark:text-white" />
-                  <p>Estos datos son sólo para la Federación (facturación y trámites). <strong>No aparecen en su ficha pública.</strong></p>
-                </div>
-
-                <div class="grid gap-4 sm:grid-cols-2">
-                  <UFormField label="RFC" required :error="errores.rfc" class="sm:col-span-2">
-                    <UInput v-model="form.rfc" maxlength="13" placeholder="GORL900101AB1" size="xl" class="w-full font-medium tracking-[0.12em] uppercase sm:max-w-xs" autocomplete="off" @update:model-value="v => form.rfc = String(v).toUpperCase()">
-                      <template #trailing>
-                        <UIcon v-if="rfcValido" name="i-lucide-circle-check" class="size-5 text-success" />
-                      </template>
-                    </UInput>
-                  </UFormField>
-                  <UFormField label="Régimen fiscal" hint="Opcional" :error="errores.regimenFiscal">
-                    <USelect v-model="form.regimenFiscal" :items="opcionesRegimen" placeholder="Elija su régimen" size="xl" class="w-full" />
-                  </UFormField>
-                  <UFormField label="Código postal fiscal" hint="Opcional" :error="errores.codigoPostalFiscal">
-                    <UInput v-model="form.codigoPostalFiscal" inputmode="numeric" maxlength="5" size="xl" class="w-full" />
-                  </UFormField>
-                </div>
-
-                <!-- Resumen -->
+              <!-- 7. Revisar y enviar -->
+              <div v-else key="enviar" class="space-y-7">
                 <div class="rounded-2xl ring-1 ring-default">
                   <div class="flex items-center gap-4 border-b border-default p-4 sm:p-5">
                     <img v-if="fotoUrl" :src="fotoUrl" alt="" class="size-14 rounded-full object-cover">
@@ -363,38 +489,62 @@
                     </div>
                   </div>
                   <dl class="divide-y divide-default text-sm">
-                    <div v-for="r in resumen" :key="r.etiqueta" class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-3 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:px-5">
+                    <div v-for="r in resumen" :key="r.etiqueta" class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:px-5">
                       <dt class="text-muted">
                         {{ r.etiqueta }}
                       </dt>
-                      <dd class="col-start-1 row-start-2 min-w-0 text-highlighted [overflow-wrap:anywhere] sm:col-start-2 sm:row-start-1">
+                      <dd class="col-start-1 row-start-2 min-w-0 whitespace-pre-line text-highlighted [overflow-wrap:anywhere] sm:col-start-2 sm:row-start-1">
                         {{ r.valor }}
                       </dd>
-                      <button type="button" class="col-start-2 row-start-1 self-start text-xs font-semibold text-primary hover:underline sm:col-start-3" @click="irA(r.paso)">
+                      <button type="button" class="col-start-2 row-start-1 self-start text-xs font-semibold text-primary hover:underline sm:col-start-3" @click="irA(indice(r.paso))">
                         Editar
                       </button>
                     </div>
                   </dl>
                 </div>
 
-                <div class="space-y-3">
-                  <UCheckbox v-model="form.autorizaPublicar" :ui="{ label: 'text-sm' }">
-                    <template #label>
-                      Autorizo que la Federación publique en el directorio médico mi nombre, foto, especialidad, consultorio, horario, servicios y teléfonos de consultorio.
-                    </template>
-                  </UCheckbox>
-                  <p v-if="errores.autorizaPublicar" class="text-sm text-error">
-                    {{ errores.autorizaPublicar }}
-                  </p>
-                  <UCheckbox v-model="form.aceptaAviso" :ui="{ label: 'text-sm' }">
-                    <template #label>
-                      He leído el <NuxtLink to="/aviso-de-privacidad" target="_blank" class="font-medium text-primary underline">aviso de privacidad</NuxtLink>.
-                    </template>
-                  </UCheckbox>
-                  <p v-if="errores.aceptaAviso" class="text-sm text-error">
-                    {{ errores.aceptaAviso }}
-                  </p>
-                </div>
+                <!-- Aceptaciones: muy visibles; si intenta enviar sin marcarlas, se le lleva aquí y se resaltan -->
+                <section
+                  ref="bloqueAcepto"
+                  class="scroll-mt-28 rounded-2xl p-4 transition-colors duration-300 sm:p-5"
+                  :class="[faltanAceptaciones.length && avisarAceptaciones ? 'bg-error/5 ring-2 ring-error' : 'bg-marca-50 ring-1 ring-marca-200 dark:bg-white/5 dark:ring-white/10', { sacudir: sacudiendo }]"
+                  aria-labelledby="titulo-acepto"
+                >
+                  <div class="flex items-start gap-3">
+                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full" :class="faltanAceptaciones.length ? 'bg-marca-700 text-white' : 'bg-success text-white'">
+                      <UIcon :name="faltanAceptaciones.length ? 'i-lucide-hand' : 'i-lucide-check'" class="size-5" />
+                    </span>
+                    <div class="min-w-0">
+                      <h3 id="titulo-acepto" class="font-display text-lg font-semibold text-highlighted">
+                        {{ faltanAceptaciones.length ? 'Antes de enviar, marque ' + (aceptaciones.length > 1 ? 'las casillas' : 'la casilla') : 'Todo listo para enviar' }}
+                      </h3>
+                      <p class="text-sm text-muted">
+                        {{ faltanAceptaciones.length ? 'Toque cada recuadro para aceptarlo. Sin esto no podemos recibir sus datos.' : 'Toque «Enviar mis datos» para terminar.' }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 space-y-2.5">
+                    <UCheckbox
+                      v-for="a in aceptaciones"
+                      :key="a.campo"
+                      v-model="form[a.campo]"
+                      variant="card"
+                      size="lg"
+                      :color="!form[a.campo] && avisarAceptaciones ? 'error' : 'primary'"
+                      :highlight="!form[a.campo] && avisarAceptaciones"
+                      :ui="{ root: 'bg-default', label: 'text-sm font-medium leading-snug', description: 'text-sm' }"
+                    >
+                      <template #label>
+                        <span v-if="a.campo === 'aceptaAviso'">He leído y acepto el <NuxtLink to="/aviso-de-privacidad" target="_blank" class="text-primary underline" @click.stop>aviso de privacidad</NuxtLink>.</span>
+                        <span v-else>{{ a.texto }}</span>
+                      </template>
+                      <template v-if="!form[a.campo] && avisarAceptaciones" #description>
+                        <span class="text-error">Falta marcar esta casilla.</span>
+                      </template>
+                    </UCheckbox>
+                  </div>
+                </section>
               </div>
             </Transition>
 
@@ -403,8 +553,24 @@
 
           <!-- Acciones: en el celular quedan fijas abajo -->
           <div class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-default bg-default/95 px-4 py-3 backdrop-blur lg:static lg:rounded-b-3xl lg:bg-transparent lg:px-10 lg:py-6 lg:backdrop-blur-none">
+            <!-- Celular: si faltan casillas y no están a la vista, un aviso encima del botón lleva a ellas -->
+            <Transition name="aviso">
+              <button
+                v-if="recordarAceptaciones && !bloqueVisible"
+                type="button"
+                class="absolute inset-x-4 -top-12 mx-auto flex max-w-sm items-center justify-center gap-2 rounded-full bg-warning px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
+                @click="llevarAAceptaciones"
+              >
+                <UIcon name="i-lucide-hand" class="size-4" />
+                {{ textoFaltan }}
+                <UIcon name="i-lucide-arrow-down" class="size-4" />
+              </button>
+            </Transition>
             <UButton v-if="paso > 0" label="Atrás" icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="xl" @click="atras" />
-            <p class="hidden flex-1 text-xs text-muted lg:block">
+            <button v-if="recordarAceptaciones" type="button" class="hidden flex-1 items-center gap-1.5 text-left text-sm font-semibold text-warning hover:underline lg:flex" @click="llevarAAceptaciones">
+              <UIcon name="i-lucide-hand" class="size-4" />{{ textoFaltan }}
+            </button>
+            <p v-else class="hidden flex-1 text-xs text-muted lg:block">
               <UIcon name="i-lucide-save" class="mr-1 inline size-3.5 align-[-2px]" />Su avance se guarda en este dispositivo.
             </p>
             <UButton
@@ -425,9 +591,10 @@
 </template>
 
 <script setup lang="ts">
+import { useElementVisibility } from '@vueuse/core'
 import { MAX_CONSULTORIOS, MAX_SERVICIOS } from '#shared/schemas/directorio-medico'
 import {
-  horarioTexto, limpiarRfc, REGIMENES_FISCALES, RFC, registroDirectorioBase, registroDirectorioSchema, sugerenciasServicios,
+  CURP, horarioTexto, limpiarCurp, limpiarRfc, RFC, registroDirectorioBase, registroDirectorioSchema, sugerenciasServicios,
 } from '#shared/schemas/registro-directorio'
 import type { ConsultorioForm } from '~/components/registro-medico/Consultorio.vue'
 import type { CatalogosRegistroDto } from '~~/server/services/registro-directorio'
@@ -435,26 +602,35 @@ import type { CatalogosRegistroDto } from '~~/server/services/registro-directori
 definePageMeta({ layout: 'default' })
 // En el celular las acciones van fijas abajo: que los campos enfocados no queden debajo de ellas.
 useHead({ htmlAttrs: { class: 'con-barra-inferior' } })
-useSeoMeta({ title: 'Registro en el directorio médico', description: 'Médicos de Chiapas: registre su consultorio, especialidad y servicios en el directorio médico de la FEACOMECH. Sin costo.' })
-useCompartir({ titulo: 'Aparezca en el directorio médico de Chiapas', descripcion: 'Registre su consultorio, especialidad y servicios en el directorio médico de la FEACOMECH. Sin costo, en unos 5 minutos.' })
+useSeoMeta({ title: 'Registro de médicos', description: 'Médicos de Chiapas: registre sus datos profesionales en la FEACOMECH y, si lo desea, aparezca en el directorio médico. Sin costo.' })
+useCompartir({ titulo: 'Registro de médicos de Chiapas', descripcion: 'Registre sus datos profesionales en la FEACOMECH y aparezca en el directorio médico. Sin costo, en unos 5 minutos.' })
 
-const PASOS = [
-  { id: 'usted', titulo: 'Cuéntenos de usted', corto: 'Sus datos', descripcion: 'Nombre, foto y contacto', icono: 'i-lucide-user-round', ayuda: 'Empecemos por lo básico: así lo verán sus pacientes en el directorio.' },
-  { id: 'profesion', titulo: 'Su profesión', corto: 'Su profesión', descripcion: 'Cédula y especialidad', icono: 'i-lucide-graduation-cap', ayuda: 'Con su cédula la Federación confirma sus datos antes de publicar su ficha.' },
-  { id: 'lugar', titulo: '¿Dónde atiende a sus pacientes?', corto: 'Dónde atiende', descripcion: 'Consultorio u hospital', icono: 'i-lucide-map-pinned', ayuda: 'En su consultorio particular, en un hospital o institución, o en ambos.' },
-  { id: 'servicios', titulo: '¿Qué atiende?', corto: 'Servicios', descripcion: 'Servicios y padecimientos', icono: 'i-lucide-list-checks', ayuda: 'Sus pacientes también lo encontrarán al buscar estos servicios.' },
-  { id: 'fiscal', titulo: 'Último paso', corto: 'Datos fiscales', descripcion: 'Revisar y enviar', icono: 'i-lucide-send', ayuda: 'Sus datos fiscales, un repaso rápido y listo.' },
-] as const
+type IdPaso = 'personales' | 'profesion' | 'contacto' | 'trabajo' | 'directorio' | 'ficha' | 'enviar'
+
+const TODOS_LOS_PASOS: { id: IdPaso, titulo: string, corto: string, descripcion: string, ayuda: string }[] = [
+  { id: 'personales', titulo: 'Sus datos personales', corto: 'Datos personales', descripcion: 'Foto, nombre, RFC y CURP', ayuda: 'Empecemos por lo básico. Su RFC y su CURP no se publican.' },
+  { id: 'profesion', titulo: 'Cédulas y certificaciones', corto: 'Cédulas', descripcion: 'Cédulas y certificaciones', ayuda: 'Con su cédula la Federación confirma sus datos.' },
+  { id: 'contacto', titulo: '¿Cómo lo contactamos?', corto: 'Contacto', descripcion: 'Correo y teléfono', ayuda: 'Por aquí le avisaremos cuando revisemos su registro.' },
+  { id: 'trabajo', titulo: 'Su domicilio de trabajo', corto: 'Domicilio de trabajo', descripcion: 'Institución o consultorio', ayuda: 'En un hospital o institución, en su consultorio particular, o en ambos.' },
+  { id: 'directorio', titulo: '¿Quiere aparecer en el directorio médico?', corto: 'Directorio médico', descripcion: 'Si aparece y con qué domicilio', ayuda: 'El directorio es público: sus pacientes lo encuentran por especialidad y cercanía.' },
+  { id: 'ficha', titulo: 'Su ficha en el directorio', corto: 'Su ficha', descripcion: 'Colegio y servicios', ayuda: 'Lo que verán sus pacientes al encontrarlo.' },
+  { id: 'enviar', titulo: 'Revise y envíe', corto: 'Enviar', descripcion: 'Revisar y enviar', ayuda: 'Un repaso rápido y listo.' },
+]
 
 const LUGARES = [
-  { campo: 'atiendeConsultorio', titulo: 'En mi consultorio', detalle: 'Consulta particular; aparecerá en el mapa', icono: 'i-lucide-stethoscope' },
   { campo: 'atiendeInstitucion', titulo: 'En un hospital o institución', detalle: 'IMSS, ISSSTE, hospital privado…', icono: 'i-lucide-hospital' },
+  { campo: 'atiendeConsultorio', titulo: 'En mi consultorio particular', detalle: 'Consulta particular, con su ubicación en el mapa', icono: 'i-lucide-stethoscope' },
+] as const
+
+const OPCIONES_DIRECTORIO = [
+  { valor: true, titulo: 'Sí, quiero aparecer', detalle: 'Con su especialidad, el domicilio que elija y cómo pedir cita.', icono: 'i-lucide-map' },
+  { valor: false, titulo: 'No por ahora', detalle: 'Sus datos quedan sólo en el registro de la Federación.', icono: 'i-lucide-eye-off' },
 ] as const
 
 const OTRA = '__otra'
 const GENERAL = '__general'
 const INSTITUCIONES = ['IMSS', 'ISSSTE', 'IMSS-Bienestar', 'Secretaría de Salud', 'ISSTECH']
-const BORRADOR = 'feacomech:registro-directorio-v2'
+const BORRADOR = 'feacomech:registro-directorio-v3'
 
 const { data: catalogos } = await useFetch<CatalogosRegistroDto>('/api/publico/medicos/registro', { key: 'registro-directorio-catalogos' })
 
@@ -466,17 +642,25 @@ const consultorioVacio = (): ConsultorioForm => ({
 
 const form = reactive({
   titulo: 'Dr.' as 'Dr.' | 'Dra.',
-  nombre: '', apellidoPaterno: '', apellidoMaterno: '', correo: '', celular: '', whatsappMismo: true, whatsapp: '',
-  cedula: '', especialidad: '', especialidadOtra: '', subespecialidadId: '', cedulaEspecialidad: '', colegio: '',
-  institucion: '', cargo: '', municipioTrabajoId: '', mostrarInstitucion: true,
-  atiendeConsultorio: false, atiendeInstitucion: false,
+  nombre: '', apellidoPaterno: '', apellidoMaterno: '', rfc: '', curp: '',
+  cedula: '', especialidad: '', especialidadOtra: '', subespecialidadId: '', cedulaEspecialidad: '',
+  certConsejo: false, certConsejoNombre: '', certConsejoFolio: '', certConsejoVigencia: '',
+  certCmm: false, certCmmFolio: '', certCmmVigencia: '',
+  correo: '', celular: '', whatsappMismo: true, whatsapp: '',
+  atiendeInstitucion: false, atiendeConsultorio: false,
+  institucion: '', cargo: '', municipioTrabajoId: '', direccionTrabajo: '', coloniaTrabajo: '', codigoPostalTrabajo: '',
   consultorios: [] as ConsultorioForm[],
-  servicios: [] as string[], semblanza: '',
-  rfc: '', regimenFiscal: '', codigoPostalFiscal: '',
+  apareceDirectorio: null as boolean | null, mostrarInstitucion: false, consultoriosPublicos: [] as number[],
+  colegio: '', servicios: [] as string[], semblanza: '',
   autorizaPublicar: false, aceptaAviso: false, sitioWeb: '',
 })
 
+/** La ficha sólo se pide si quiere aparecer en el directorio. */
+const PASOS = computed(() => TODOS_LOS_PASOS.filter(p => p.id !== 'ficha' || form.apareceDirectorio === true))
+const indice = (id: IdPaso) => PASOS.value.findIndex(p => p.id === id)
+
 const paso = ref(0)
+const pasoId = computed(() => PASOS.value[paso.value]?.id ?? 'personales')
 const alcanzado = ref(0)
 const direccion = ref<1 | -1>(1)
 const completos = ref(new Set<number>())
@@ -498,7 +682,7 @@ const subespecialidades = computed(() => (especialidadElegida.value?.subespecial
 const nombreEspecialidad = computed(() => (form.especialidad === OTRA ? form.especialidadOtra : especialidadElegida.value?.nombre) ?? '')
 const opcionesMunicipio = computed(() => (catalogos.value?.municipios ?? []).map(m => ({ label: m.nombre, value: m.id })))
 const opcionesColegio = computed(() => (catalogos.value?.colegios ?? []).map(c => ({ label: c.nombre, value: c.slug })))
-const opcionesRegimen = REGIMENES_FISCALES.map(r => ({ label: `${r.clave} · ${r.nombre}`, value: r.clave as string }))
+const nombreMunicipio = (id: string) => catalogos.value?.municipios.find(m => m.id === id)?.nombre
 
 watch(() => form.especialidad, () => {
   if (!subespecialidades.value.some(s => s.value === form.subespecialidadId)) form.subespecialidadId = ''
@@ -509,6 +693,7 @@ const nombreCompleto = computed(() => [form.titulo, form.nombre, form.apellidoPa
   : '')
 const iniciales = computed(() => `${form.nombre.trim()[0] ?? ''}${form.apellidoPaterno.trim()[0] ?? ''}`.toUpperCase())
 const rfcValido = computed(() => RFC.test(limpiarRfc(form.rfc)))
+const curpValida = computed(() => CURP.test(limpiarCurp(form.curp)))
 
 // -- Servicios -----------------------------------------------------------------------------
 const nuevoServicio = ref('')
@@ -526,17 +711,90 @@ function agregarServicio() {
   nuevoServicio.value = ''
 }
 
-// -- Consultorios --------------------------------------------------------------------------
+// -- Domicilios de trabajo -----------------------------------------------------------------
 function alternarLugar(campo: 'atiendeConsultorio' | 'atiendeInstitucion') {
   form[campo] = !form[campo]
   if (campo === 'atiendeConsultorio' && form.atiendeConsultorio && !form.consultorios.length) agregarConsultorio()
 }
 function agregarConsultorio() {
   const c = consultorioVacio()
-  // Prellenado útil: su WhatsApp y, si ya hay un consultorio, el mismo municipio.
-  c.municipioId = form.consultorios[0]?.municipioId ?? ''
+  // Prellenado útil: su WhatsApp y, si ya hay un domicilio, el mismo municipio.
+  c.municipioId = form.consultorios[0]?.municipioId ?? form.municipioTrabajoId ?? ''
   c.whatsapp = form.whatsappMismo ? form.celular : form.whatsapp
   form.consultorios.push(c)
+}
+function quitarConsultorio(i: number) {
+  form.consultorios.splice(i, 1)
+  form.consultoriosPublicos = form.consultoriosPublicos.filter(x => x !== i).map(x => (x > i ? x - 1 : x))
+}
+
+/** Domicilios capturados, para elegir cuáles aparecen en el directorio. */
+const domicilios = computed(() => [
+  ...(form.atiendeInstitucion && form.institucion.trim()
+    ? [{
+        clave: 'institucion', icono: 'i-lucide-hospital', titulo: form.institucion.trim(), elegido: form.mostrarInstitucion,
+        direccion: [form.direccionTrabajo, form.coloniaTrabajo, nombreMunicipio(form.municipioTrabajoId)].filter(Boolean).join(', '),
+      }]
+    : []),
+  ...(form.atiendeConsultorio
+    ? form.consultorios.map((c, i) => ({
+        clave: `c${i}`, icono: 'i-lucide-stethoscope', elegido: form.consultoriosPublicos.includes(i),
+        titulo: c.nombre.trim() || (form.consultorios.length > 1 ? `Consultorio particular ${i + 1}` : 'Consultorio particular'),
+        direccion: [c.direccion, c.colonia, nombreMunicipio(c.municipioId)].filter(Boolean).join(', '),
+      }))
+    : []),
+])
+function alternarDomicilio(clave: string) {
+  if (clave === 'institucion') {
+    form.mostrarInstitucion = !form.mostrarInstitucion
+    return
+  }
+  const i = Number(clave.slice(1))
+  form.consultoriosPublicos = form.consultoriosPublicos.includes(i) ? form.consultoriosPublicos.filter(x => x !== i) : [...form.consultoriosPublicos, i].sort()
+}
+function elegirDirectorio(valor: boolean) {
+  if (form.apareceDirectorio === valor) return
+  form.apareceDirectorio = valor
+  // Cambia la lista de pasos (la ficha entra o sale): lo de después hay que volver a recorrerlo.
+  const aqui = indice('directorio')
+  alcanzado.value = Math.min(alcanzado.value, aqui)
+  completos.value = new Set([...completos.value].filter(i => i < aqui))
+  // Con un solo domicilio no hay nada que elegir.
+  if (valor && domicilios.value.length === 1) alternarDomicilio(domicilios.value[0]!.clave)
+}
+
+// -- Aceptaciones finales -------------------------------------------------------------------
+// En las Jornadas muchos no veían las casillas: si tocan «Enviar» sin marcarlas, se les lleva al
+// bloque, se resalta en rojo, se sacude y se dice cuántas faltan (también en la barra del botón).
+const aceptaciones = computed(() => [
+  ...(form.apareceDirectorio
+    ? [{ campo: 'autorizaPublicar' as const, texto: 'Autorizo que la Federación publique en el directorio médico mi nombre, foto, especialidad, servicios y los domicilios que elegí, con su horario y teléfonos.' }]
+    : []),
+  { campo: 'aceptaAviso' as const, texto: '' },
+])
+const faltanAceptaciones = computed(() => aceptaciones.value.filter(a => !form[a.campo]))
+const avisarAceptaciones = ref(false)
+const sacudiendo = ref(false)
+const bloqueAcepto = useTemplateRef<HTMLElement>('bloqueAcepto')
+const bloqueVisible = useElementVisibility(bloqueAcepto, { threshold: 0.5 })
+const recordarAceptaciones = computed(() => pasoId.value === 'enviar' && !enviado.value && faltanAceptaciones.value.length > 0)
+const textoFaltan = computed(() => (faltanAceptaciones.value.length > 1 ? `Falta marcar ${faltanAceptaciones.value.length} casillas` : 'Falta marcar una casilla'))
+const toast = useToast()
+async function llevarAAceptaciones() {
+  avisarAceptaciones.value = true
+  const n = faltanAceptaciones.value.length
+  toast.add({
+    id: 'faltan-aceptaciones',
+    title: n > 1 ? `Faltan ${n} casillas por marcar` : 'Falta una casilla por marcar',
+    description: 'Márquelas al final del formulario para poder enviar sus datos.',
+    color: 'warning',
+    icon: 'i-lucide-hand',
+  })
+  await nextTick()
+  bloqueAcepto.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  sacudiendo.value = false
+  requestAnimationFrame(() => (sacudiendo.value = true))
+  setTimeout(() => (sacudiendo.value = false), 700)
 }
 
 // -- Foto ----------------------------------------------------------------------------------
@@ -561,32 +819,45 @@ onBeforeUnmount(() => fotoUrl.value && URL.revokeObjectURL(fotoUrl.value))
 
 // -- Datos para el servidor ----------------------------------------------------------------
 function datos() {
+  const aparece = form.apareceDirectorio === true
+  const institucion = form.atiendeInstitucion
+  const consultorios = form.atiendeConsultorio ? form.consultorios : []
   return {
     titulo: form.titulo, nombre: form.nombre, apellidoPaterno: form.apellidoPaterno, apellidoMaterno: form.apellidoMaterno,
-    correo: form.correo, celular: form.celular, whatsapp: form.whatsappMismo ? null : form.whatsapp,
+    rfc: form.rfc, curp: form.curp,
     cedula: form.cedula,
     especialidadId: esEspecialista.value && form.especialidad !== OTRA ? form.especialidad : null,
     especialidadOtra: form.especialidad === OTRA ? form.especialidadOtra : null,
-    subespecialidadId: form.subespecialidadId || null, cedulaEspecialidad: esEspecialista.value ? form.cedulaEspecialidad : null, colegio: form.colegio,
-    ...(form.atiendeInstitucion
-      ? { institucion: form.institucion, cargo: form.cargo, municipioTrabajoId: form.municipioTrabajoId || null, mostrarInstitucion: !!form.institucion && form.mostrarInstitucion }
-      : { institucion: null, cargo: null, municipioTrabajoId: null, mostrarInstitucion: false }),
-    consultorios: form.atiendeConsultorio
-      ? form.consultorios.map(({ horario, ...c }) => ({ ...c, horario: horarioTexto(horario) || null }))
-      : [],
-    servicios: form.servicios, semblanza: form.semblanza,
-    rfc: form.rfc, regimenFiscal: form.regimenFiscal || null, codigoPostalFiscal: form.codigoPostalFiscal,
-    aceptaAviso: form.aceptaAviso, autorizaPublicar: form.autorizaPublicar, sitioWeb: form.sitioWeb || undefined,
+    subespecialidadId: form.subespecialidadId || null, cedulaEspecialidad: esEspecialista.value ? form.cedulaEspecialidad : null,
+    certConsejo: form.certConsejo,
+    ...(form.certConsejo
+      ? { certConsejoNombre: form.certConsejoNombre, certConsejoFolio: form.certConsejoFolio, certConsejoVigencia: form.certConsejoVigencia }
+      : { certConsejoNombre: null, certConsejoFolio: null, certConsejoVigencia: null }),
+    certCmm: form.certCmm,
+    ...(form.certCmm ? { certCmmFolio: form.certCmmFolio, certCmmVigencia: form.certCmmVigencia } : { certCmmFolio: null, certCmmVigencia: null }),
+    correo: form.correo, celular: form.celular, whatsapp: form.whatsappMismo ? null : form.whatsapp,
+    ...(institucion
+      ? { institucion: form.institucion, cargo: form.cargo, municipioTrabajoId: form.municipioTrabajoId || null, direccionTrabajo: form.direccionTrabajo, coloniaTrabajo: form.coloniaTrabajo, codigoPostalTrabajo: form.codigoPostalTrabajo }
+      : { institucion: null, cargo: null, municipioTrabajoId: null, direccionTrabajo: null, coloniaTrabajo: null, codigoPostalTrabajo: null }),
+    consultorios: consultorios.map(({ horario, ...c }) => ({ ...c, horario: horarioTexto(horario) || null })),
+    apareceDirectorio: form.apareceDirectorio as boolean,
+    mostrarInstitucion: aparece && institucion && !!form.institucion.trim() && form.mostrarInstitucion,
+    consultoriosPublicos: aparece ? form.consultoriosPublicos.filter(i => i < consultorios.length) : [],
+    colegio: aparece ? form.colegio || null : null,
+    servicios: aparece ? form.servicios : [], semblanza: aparece ? form.semblanza : null,
+    aceptaAviso: form.aceptaAviso, autorizaPublicar: aparece && form.autorizaPublicar, sitioWeb: form.sitioWeb || undefined,
   }
 }
 
-const CAMPOS = [
-  ['titulo', 'nombre', 'apellidoPaterno', 'apellidoMaterno', 'correo', 'celular', 'whatsapp'],
-  ['cedula', 'especialidadId', 'especialidadOtra', 'subespecialidadId', 'cedulaEspecialidad', 'colegio'],
-  ['institucion', 'cargo', 'municipioTrabajoId', 'mostrarInstitucion', 'consultorios'],
-  ['servicios', 'semblanza'],
-  ['rfc', 'regimenFiscal', 'codigoPostalFiscal', 'aceptaAviso', 'autorizaPublicar'],
-] as const
+const CAMPOS: Record<IdPaso, string[]> = {
+  personales: ['titulo', 'nombre', 'apellidoPaterno', 'apellidoMaterno', 'rfc', 'curp'],
+  profesion: ['cedula', 'especialidadId', 'especialidadOtra', 'subespecialidadId', 'cedulaEspecialidad', 'certConsejo', 'certConsejoNombre', 'certConsejoFolio', 'certConsejoVigencia', 'certCmm', 'certCmmFolio', 'certCmmVigencia'],
+  contacto: ['correo', 'celular', 'whatsapp'],
+  trabajo: ['institucion', 'cargo', 'municipioTrabajoId', 'direccionTrabajo', 'coloniaTrabajo', 'codigoPostalTrabajo', 'consultorios'],
+  directorio: ['apareceDirectorio', 'mostrarInstitucion', 'consultoriosPublicos'],
+  ficha: ['colegio', 'servicios', 'semblanza'],
+  enviar: ['aceptaAviso', 'autorizaPublicar'],
+}
 
 function aErrores(issues: { path: PropertyKey[], message: string }[]) {
   const e: Record<string, string> = {}
@@ -595,14 +866,31 @@ function aErrores(issues: { path: PropertyKey[], message: string }[]) {
 }
 
 /** Valida el paso actual; devuelve true si se puede avanzar. */
-function validarPaso(i: number): boolean {
-  const mascara = Object.fromEntries(CAMPOS[i]!.map(c => [c, true])) as Record<string, true>
+function validarPaso(id: IdPaso): boolean {
+  const mascara = Object.fromEntries(CAMPOS[id].map(c => [c, true])) as Record<string, true>
   const r = registroDirectorioBase.pick(mascara as never).safeParse(datos())
   const e = r.success ? {} : aErrores(r.error.issues)
-  if (i === 1 && !form.especialidad) e.especialidadId = 'Elija su especialidad (o «Medicina general»)'
-  if (i === 1 && form.especialidad === OTRA && !form.especialidadOtra.trim()) e.especialidadOtra = 'Escriba su especialidad'
-  if (i === 2 && !form.atiendeConsultorio && !form.atiendeInstitucion) e.lugar = 'Elija dónde atiende'
-  if (i === 2 && form.atiendeInstitucion && !form.institucion.trim()) e.institucion = 'Escriba el nombre del hospital o institución'
+  if (id === 'profesion') {
+    if (!form.especialidad) e.especialidadId = 'Elija su especialidad (o «Medicina general»)'
+    if (form.especialidad === OTRA && !form.especialidadOtra.trim()) e.especialidadOtra = 'Escriba su especialidad'
+    if (form.certConsejo && !form.certConsejoNombre.trim()) e.certConsejoNombre = 'Escriba el nombre del consejo'
+    if (form.certConsejo && !form.certConsejoVigencia) e.certConsejoVigencia = 'Indique hasta cuándo está vigente'
+    if (form.certCmm && !form.certCmmVigencia) e.certCmmVigencia = 'Indique hasta cuándo está vigente'
+  }
+  if (id === 'trabajo') {
+    if (!form.atiendeConsultorio && !form.atiendeInstitucion) e.lugar = 'Elija dónde trabaja'
+    if (form.atiendeInstitucion) {
+      if (!form.institucion.trim()) e.institucion = 'Escriba el nombre del hospital o institución'
+      if (!form.municipioTrabajoId) e.municipioTrabajoId = 'Elija el municipio'
+      if (!form.direccionTrabajo.trim()) e.direccionTrabajo = 'Escriba la calle y el número'
+    }
+  }
+  if (id === 'directorio') {
+    if (form.apareceDirectorio === null) e.apareceDirectorio = 'Elija una opción'
+    else if (form.apareceDirectorio && !domicilios.value.some(d => d.elegido)) e.consultoriosPublicos = 'Elija qué domicilio aparecerá en el directorio'
+  }
+  if (id === 'ficha' && !form.colegio) e.colegio = 'Elija su colegio'
+  if (id === 'enviar' && form.apareceDirectorio && !form.autorizaPublicar) e.autorizaPublicar = 'Debe autorizar la publicación de su ficha'
   errores.value = e
   return !Object.keys(e).length
 }
@@ -613,7 +901,7 @@ async function subir() {
 }
 
 function irA(i: number) {
-  if (i > alcanzado.value || i === paso.value) return
+  if (i < 0 || i > alcanzado.value || i === paso.value) return
   direccion.value = i > paso.value ? 1 : -1
   errores.value = {}
   paso.value = i
@@ -630,13 +918,18 @@ function atras() {
 
 async function siguiente() {
   errorEnvio.value = ''
-  if (!validarPaso(paso.value)) {
+  if (pasoId.value === 'enviar' && faltanAceptaciones.value.length) {
+    errores.value = {}
+    await llevarAAceptaciones()
+    return
+  }
+  if (!validarPaso(pasoId.value)) {
     await nextTick()
     document.querySelector('[aria-invalid="true"], .text-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     return
   }
   completos.value.add(paso.value)
-  if (paso.value < PASOS.length - 1) {
+  if (paso.value < PASOS.value.length - 1) {
     direccion.value = 1
     paso.value++
     alcanzado.value = Math.max(alcanzado.value, paso.value)
@@ -650,8 +943,13 @@ async function enviar() {
   const r = registroDirectorioSchema.safeParse(datos())
   if (!r.success) {
     errores.value = aErrores(r.error.issues)
-    const primero = CAMPOS.findIndex(c => c.some(campo => Object.keys(errores.value).some(k => k === campo || k.startsWith(`${campo}.`))))
-    if (primero >= 0 && primero !== paso.value) irA(primero)
+    const claves = Object.keys(errores.value)
+    const primero = PASOS.value.findIndex(p => CAMPOS[p.id].some(campo => claves.some(k => k === campo || k.startsWith(`${campo}.`))))
+    if (primero >= 0 && primero !== paso.value) {
+      const e = errores.value
+      irA(primero)
+      errores.value = e
+    }
     return
   }
   enviando.value = true
@@ -680,7 +978,7 @@ onMounted(() => {
     const b = JSON.parse(localStorage.getItem(BORRADOR) ?? 'null')
     if (b?.form) {
       Object.assign(form, b.form, { aceptaAviso: false, sitioWeb: '' })
-      alcanzado.value = Math.min(b.alcanzado ?? 0, PASOS.length - 1)
+      alcanzado.value = Math.min(b.alcanzado ?? 0, PASOS.value.length - 1)
       completos.value = new Set(Array.from({ length: alcanzado.value }, (_, i) => i))
     }
   }
@@ -694,16 +992,31 @@ watch([form, alcanzado], () => {
 }, { deep: true })
 
 // -- Resumen -------------------------------------------------------------------------------
+const fecha = (f: string) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 const resumen = computed(() => {
-  const municipio = (id: string) => catalogos.value?.municipios.find(m => m.id === id)?.nombre
-  return [
-    { paso: 0, etiqueta: 'Contacto', valor: [form.correo, form.celular].filter(Boolean).join(' · ') },
-    { paso: 1, etiqueta: 'Colegio', valor: catalogos.value?.colegios.find(c => c.slug === form.colegio)?.nombre ?? '' },
-    { paso: 1, etiqueta: 'Cédula', valor: [form.cedula, form.cedulaEspecialidad && `especialidad ${form.cedulaEspecialidad}`].filter(Boolean).join(' · ') },
-    { paso: 2, etiqueta: 'Consultorio', valor: form.atiendeConsultorio ? form.consultorios.map(c => [c.direccion, c.colonia, municipio(c.municipioId)].filter(Boolean).join(', ')).join(' | ') : 'No atiende en consultorio' },
-    ...(form.atiendeInstitucion ? [{ paso: 2, etiqueta: 'Institución', valor: [form.institucion, form.cargo, municipio(form.municipioTrabajoId)].filter(Boolean).join(' · ') }] : []),
-    { paso: 3, etiqueta: 'Servicios', valor: form.servicios.length ? form.servicios.slice(0, 4).join(', ') + (form.servicios.length > 4 ? ` y ${form.servicios.length - 4} más` : '') : 'Sin registrar' },
+  const certificacion = (tiene: boolean, partes: string[]) => (tiene ? partes.filter(Boolean).join(' · ') : 'No')
+  const filas: { paso: IdPaso, etiqueta: string, valor: string }[] = [
+    { paso: 'personales', etiqueta: 'RFC', valor: limpiarRfc(form.rfc) },
+    { paso: 'personales', etiqueta: 'CURP', valor: limpiarCurp(form.curp) },
+    { paso: 'profesion', etiqueta: 'Cédula profesional', valor: form.cedula },
+    ...(esEspecialista.value ? [{ paso: 'profesion' as const, etiqueta: 'Cédula de especialidad', valor: form.cedulaEspecialidad || 'No la registró' }] : []),
+    { paso: 'profesion', etiqueta: 'Cert. de consejo', valor: certificacion(form.certConsejo, [form.certConsejoNombre, form.certConsejoFolio && `núm. ${form.certConsejoFolio}`, form.certConsejoVigencia && `vigente hasta el ${fecha(form.certConsejoVigencia)}`]) },
+    { paso: 'profesion', etiqueta: 'Certificación CMM', valor: certificacion(form.certCmm, [form.certCmmFolio && `núm. ${form.certCmmFolio}`, form.certCmmVigencia && `vigente hasta el ${fecha(form.certCmmVigencia)}`]) },
+    { paso: 'contacto', etiqueta: 'Correo', valor: form.correo },
+    { paso: 'contacto', etiqueta: 'Teléfono', valor: form.celular },
+    ...domicilios.value.map(d => ({ paso: 'trabajo' as const, etiqueta: d.clave === 'institucion' ? 'Institución' : 'Consultorio', valor: `${d.titulo}\n${d.direccion}` })),
+    {
+      paso: 'directorio', etiqueta: 'Directorio médico',
+      valor: form.apareceDirectorio ? `Sí, con: ${domicilios.value.filter(d => d.elegido).map(d => d.titulo).join(', ')}` : 'No aparecerá',
+    },
   ]
+  if (form.apareceDirectorio) {
+    filas.push(
+      { paso: 'ficha', etiqueta: 'Colegio', valor: catalogos.value?.colegios.find(c => c.slug === form.colegio)?.nombre ?? '' },
+      { paso: 'ficha', etiqueta: 'Servicios', valor: form.servicios.length ? form.servicios.slice(0, 4).join(', ') + (form.servicios.length > 4 ? ` y ${form.servicios.length - 4} más` : '') : 'Sin registrar' },
+    )
+  }
+  return filas
 })
 </script>
 
@@ -714,7 +1027,16 @@ const resumen = computed(() => {
 .paso-adelante-leave-to { opacity: 0; transform: translateX(-16px); }
 .paso-atras-enter-from { opacity: 0; transform: translateX(-16px); }
 .paso-atras-leave-to { opacity: 0; transform: translateX(16px); }
+.aviso-enter-active, .aviso-leave-active { transition: opacity 160ms ease, transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.aviso-enter-from, .aviso-leave-to { opacity: 0; transform: translateY(6px); }
+/* Sacudida corta del bloque de aceptaciones cuando intenta enviar sin marcarlas. */
+.sacudir { animation: sacudir 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes sacudir {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
 @media (prefers-reduced-motion: reduce) {
+  .sacudir { animation: none; }
   .paso-adelante-enter-active, .paso-adelante-leave-active, .paso-atras-enter-active, .paso-atras-leave-active { transition: opacity 120ms ease; }
   .paso-adelante-enter-from, .paso-adelante-leave-to, .paso-atras-enter-from, .paso-atras-leave-to { transform: none; }
 }

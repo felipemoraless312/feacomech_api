@@ -1,4 +1,5 @@
-<!-- Mapa del directorio médico: un pin por consultorio, la ubicación del paciente y, si se
+<!-- Mapa del directorio médico: un pin por consultorio con la foto del médico (o sus iniciales si
+     no tiene), la ubicación del paciente y, si se
      permite, tocar el mapa para buscar «en esta zona». Leaflet con el mapa blanco de Esri
      (sin clave ni costo; ver app/utils/mosaicosMapa.ts); sólo se carga en el navegador. -->
 <template>
@@ -13,6 +14,10 @@ import { CHIAPAS } from '#shared/schemas/directorio-medico'
 export interface PuntoMapa {
   id: string, lat: number, lng: number, slug: string, medico: string
   especialidad: string | null, nombre: string | null, direccion: string, municipio: string
+  /** Foto pública del médico (va dentro del pin). */
+  fotoId?: string | null
+  /** Nombre del médico para las iniciales, si `medico` trae otro texto (p. ej. el consultorio). */
+  nombreMedico?: string
 }
 
 const props = withDefaults(defineProps<{
@@ -35,13 +40,40 @@ const marcadores = new Map<string, Leaflet.Marker[]>()
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
 
+/** «Ana María López Ruiz» → «AL» (nombre y primer apellido; se saltan Dr., Dra., de, del…). */
+function iniciales(nombre: string) {
+  const palabras = nombre.split(/\s+/).filter(w => w && !/^(dra?\.?|de|del|la|las|los|y)$/i.test(w))
+  const [a, b] = [palabras[0], palabras.length > 2 ? palabras.at(-2) : palabras[1]]
+  return `${a?.[0] ?? ''}${b?.[0] ?? ''}`.toUpperCase() || '·'
+}
+
+/** Cara del médico: su foto, o sus iniciales si no tiene (o si la foto no carga). */
+function cara(p: PuntoMapa, clase: string) {
+  const ini = `<span class="${clase} ${clase}-iniciales">${escapar(iniciales(p.nombreMedico ?? p.medico))}</span>`
+  if (!p.fotoId) return ini
+  return `<img src="/api/archivos/${encodeURIComponent(p.fotoId)}" alt="" class="${clase}" data-iniciales="${escapar(iniciales(p.nombreMedico ?? p.medico))}" loading="lazy" decoding="async">`
+}
+
+/** Si una foto no carga, se cambia por las iniciales (los errores de <img> no burbujean: captura). */
+function fotoRota(e: Event) {
+  const img = e.target
+  if (!(img instanceof HTMLImageElement) || !img.dataset.iniciales) return
+  const span = document.createElement('span')
+  span.className = `${img.className} ${img.className}-iniciales`
+  span.textContent = img.dataset.iniciales
+  img.replaceWith(span)
+}
+
 function ventana(p: PuntoMapa) {
   const lugar = [p.nombre, p.direccion, p.municipio].filter(Boolean).map(t => escapar(t!)).join('<br>')
-  return `<div class="space-y-1">
-    <p class="font-semibold text-highlighted">${escapar(p.medico)}</p>
-    ${p.especialidad ? `<p class="text-primary">${escapar(p.especialidad)}</p>` : ''}
-    <p class="text-muted">${lugar}</p>
-    ${props.sinEnlaces ? '' : `<a href="/medicos/${encodeURIComponent(p.slug)}" class="ver-ficha">Ver ficha →</a>`}
+  return `<div class="ventana-medico">
+    ${cara(p, 'ventana-cara')}
+    <div class="min-w-0 space-y-1">
+      <p class="font-semibold text-highlighted">${escapar(p.medico)}</p>
+      ${p.especialidad ? `<p class="text-primary">${escapar(p.especialidad)}</p>` : ''}
+      <p class="text-muted">${lugar}</p>
+      ${props.sinEnlaces ? '' : `<a href="/medicos/${encodeURIComponent(p.slug)}" class="ver-ficha">Ver ficha →</a>`}
+    </div>
   </div>`
 }
 
@@ -51,10 +83,10 @@ function dibujarPuntos(encuadrar: boolean) {
   marcadores.clear()
   for (const p of props.puntos) {
     const m = L.marker([p.lat, p.lng], {
-      icon: L.divIcon({ className: '', html: '<span class="pin-medico"><span></span></span>', iconSize: [30, 40], iconAnchor: [15, 38], popupAnchor: [0, -34] }),
+      icon: L.divIcon({ className: '', html: `<span class="pin-medico">${cara(p, 'pin-cara')}</span>`, iconSize: [46, 54], iconAnchor: [23, 52], popupAnchor: [0, -48] }),
       title: p.medico,
       keyboard: true,
-    }).bindPopup(ventana(p), { maxWidth: 260 })
+    }).bindPopup(ventana(p), { maxWidth: 280 })
     m.on('click', () => emit('seleccionar', p.slug))
     m.addTo(capaPuntos)
     marcadores.set(p.slug, [...(marcadores.get(p.slug) ?? []), m])
@@ -85,6 +117,7 @@ function dibujarYo() {
 onMounted(async () => {
   L = await import('leaflet')
   if (!contenedor.value) return
+  contenedor.value.addEventListener('error', fotoRota, true)
   mapa = L.map(contenedor.value, { center: CHIAPAS.centro, zoom: 7, scrollWheelZoom: true, zoomControl: true })
   for (const c of MAPA_CLARO) L.tileLayer(c.url, c.opciones).addTo(mapa)
   capaPuntos = L.layerGroup().addTo(mapa)

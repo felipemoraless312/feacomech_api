@@ -1,5 +1,6 @@
-<!-- Solicitudes de alta en el directorio médico (formulario público /medicos/registro): revisar
-     cédula y datos, y aprobar (crea o completa la cuenta y publica la ficha) o rechazar. -->
+<!-- Solicitudes del registro de médicos (formulario público /medicos/registro): revisar cédula y
+     datos, y aprobar (crea o completa la cuenta y, si el médico lo pidió, publica su ficha en el
+     directorio con los domicilios que eligió) o rechazar. -->
 <template>
   <PanelPagina id="directorio-solicitudes" titulo="Registro en el directorio médico" tamano="lg">
     <template #herramientas>
@@ -24,6 +25,9 @@
               </p>
               <p class="truncate text-sm text-muted">
                 {{ s.especialidad || 'Medicina general' }} · Cédula {{ s.cedula }} · {{ formatoFechaHora(s.creadoEn) }}
+              </p>
+              <p v-if="!s.apareceDirectorio" class="mt-0.5 text-xs font-medium text-muted">
+                <UIcon name="i-lucide-eye-off" class="mr-1 inline size-3.5 align-[-2px]" />Sólo registro, sin directorio
               </p>
             </div>
             <EstadoPunto :texto="NOMBRE[s.estado]!" :tono="s.estado === 'PENDIENTE' ? 'info' : s.estado === 'APROBADA' ? 'exito' : 'neutro'" />
@@ -57,6 +61,19 @@
           <UAlert v-if="d.cuentaExistente && d.estado === 'PENDIENTE'" color="info" variant="soft" icon="i-lucide-user-check" title="Ese correo ya tiene cuenta" description="Al aprobar se completa su perfil existente (no se crea otra cuenta). La cédula y especialidad ya validadas no se reemplazan." />
           <UAlert v-if="d.motivoRechazo" color="neutral" variant="soft" icon="i-lucide-circle-x" title="Motivo del rechazo" :description="d.motivoRechazo" />
 
+          <UAlert v-if="!d.apareceDirectorio" color="neutral" variant="soft" icon="i-lucide-eye-off" title="No quiere aparecer en el directorio" description="Al aprobar se valida su registro, pero no se publica ninguna ficha." />
+
+          <GrupoDatos titulo="Datos personales (no se publican)">
+            <FilaDato etiqueta="RFC" :valor="d.rfc" />
+            <FilaDato etiqueta="CURP">
+              <span v-if="d.curp" class="font-medium tabular-nums">{{ d.curp }}</span>
+              <span v-else class="text-muted">—</span>
+              <a v-if="d.curp" href="https://www.gob.mx/curp/" target="_blank" rel="noopener" class="ml-2 text-xs text-primary hover:underline">Verificar</a>
+            </FilaDato>
+            <FilaDato v-if="d.regimenFiscal" etiqueta="Régimen" :valor="`${d.regimenFiscal} · ${d.regimenNombre}`" />
+            <FilaDato v-if="d.codigoPostalFiscal" etiqueta="C.P. fiscal" :valor="d.codigoPostalFiscal" />
+          </GrupoDatos>
+
           <GrupoDatos titulo="Profesión">
             <FilaDato etiqueta="Cédula profesional">
               <span class="font-medium tabular-nums">{{ d.cedula }}</span>
@@ -65,6 +82,8 @@
             <FilaDato etiqueta="Especialidad" :valor="d.especialidad ? `${d.especialidad}${d.especialidadOtra && !d.especialidadId ? ' (no está en el catálogo: se agregará)' : ''}` : 'Medicina general'" />
             <FilaDato etiqueta="Subespecialidad" :valor="d.subespecialidad" />
             <FilaDato etiqueta="Cédula de especialidad" :valor="d.cedulaEspecialidad" />
+            <FilaDato etiqueta="Cert. de consejo" :valor="d.certConsejo ? [d.certConsejoNombre, d.certConsejoFolio && `núm. ${d.certConsejoFolio}`, d.certConsejoVigencia && `vigente hasta ${formatoFecha(d.certConsejoVigencia)}`].filter(Boolean).join(' · ') : 'No'" />
+            <FilaDato etiqueta="Certificación CMM" :valor="d.certCmm ? [d.certCmmFolio && `núm. ${d.certCmmFolio}`, d.certCmmVigencia && `vigente hasta ${formatoFecha(d.certCmmVigencia)}`].filter(Boolean).join(' · ') || 'Sí' : 'No'" />
             <FilaDato etiqueta="Colegio" :valor="d.colegioNombre" />
           </GrupoDatos>
 
@@ -76,13 +95,13 @@
             <FilaDato etiqueta="WhatsApp" :valor="d.whatsapp || 'El mismo celular'" />
           </GrupoDatos>
 
-          <GrupoDatos titulo="Trabajo">
-            <FilaDato etiqueta="Institución" :valor="d.institucion ? `${d.institucion}${d.mostrarInstitucion ? '' : ' (no mostrar en la ficha)'}` : null" />
-            <FilaDato etiqueta="Cargo" :valor="d.cargo" />
-            <FilaDato etiqueta="Municipio" :valor="d.municipioTrabajo" />
+          <GrupoDatos v-if="d.institucion" :titulo="d.apareceDirectorio ? (d.mostrarInstitucion ? 'Hospital o institución · se publica' : 'Hospital o institución · no se publica') : 'Hospital o institución'">
+            <FilaDato etiqueta="Institución" :valor="d.institucion" />
+            <FilaDato etiqueta="Puesto" :valor="d.cargo" />
+            <FilaDato etiqueta="Dirección" :valor="[d.direccionTrabajo, d.coloniaTrabajo, d.codigoPostalTrabajo && `C.P. ${d.codigoPostalTrabajo}`, d.municipioTrabajo].filter(Boolean).join(', ') || null" />
           </GrupoDatos>
 
-          <GrupoDatos v-for="(c, i) in d.consultorios" :key="i" :titulo="d.consultorios.length > 1 ? `Consultorio ${i + 1}` : 'Consultorio'">
+          <GrupoDatos v-for="(c, i) in d.consultorios" :key="i" :titulo="`${d.consultorios.length > 1 ? `Consultorio particular ${i + 1}` : 'Consultorio particular'}${d.apareceDirectorio ? (c.publico ? ' · se publica' : ' · no se publica') : ''}`">
             <FilaDato etiqueta="Nombre" :valor="c.nombre" />
             <FilaDato etiqueta="Dirección" :valor="[c.direccion, c.colonia, c.codigoPostal && `C.P. ${c.codigoPostal}`, c.municipio].filter(Boolean).join(', ')" />
             <FilaDato etiqueta="Ubicación">
@@ -94,7 +113,7 @@
             <FilaDato etiqueta="WhatsApp" :valor="c.whatsapp" />
           </GrupoDatos>
 
-          <GrupoDatos titulo="Servicios">
+          <GrupoDatos v-if="d.apareceDirectorio" titulo="Servicios">
             <div class="flex flex-wrap gap-1.5 px-4 py-3">
               <span v-for="s in d.servicios" :key="s" class="rounded-full bg-elevated px-2.5 py-1 text-xs font-medium text-toned">{{ s }}</span>
               <span v-if="!d.servicios.length" class="text-sm text-muted">Sin servicios</span>
@@ -104,18 +123,12 @@
             {{ d.semblanza }}
           </p>
 
-          <GrupoDatos titulo="Datos fiscales (no se publican)">
-            <FilaDato etiqueta="RFC" :valor="d.rfc" />
-            <FilaDato etiqueta="Régimen" :valor="d.regimenFiscal ? `${d.regimenFiscal} · ${d.regimenNombre}` : null" />
-            <FilaDato etiqueta="C.P. fiscal" :valor="d.codigoPostalFiscal" />
-          </GrupoDatos>
-
           <AlertaError :mensaje="error" />
           <div v-if="d.estado === 'PENDIENTE'" class="flex flex-wrap justify-end gap-2 border-t border-default pt-4">
             <UButton label="Rechazar" color="neutral" variant="ghost" @click="rechazoAbierto = true" />
-            <UButton label="Aprobar y publicar" icon="i-lucide-check" :loading="enviando" @click="aprobar" />
+            <UButton :label="d.apareceDirectorio ? 'Aprobar y publicar' : 'Aprobar registro'" icon="i-lucide-check" :loading="enviando" @click="aprobar" />
           </div>
-          <div v-else-if="d.estado === 'APROBADA' && fichaPublicada" class="flex justify-end border-t border-default pt-4">
+          <div v-else-if="d.estado === 'APROBADA' && fichaPublicada && d.apareceDirectorio" class="flex justify-end border-t border-default pt-4">
             <UButton :to="`/medicos/${fichaPublicada}`" target="_blank" label="Ver la ficha publicada" icon="i-lucide-external-link" color="neutral" variant="soft" />
           </div>
         </div>
@@ -135,7 +148,7 @@
 
 <script setup lang="ts">
 import { refDebounced } from '@vueuse/core'
-import { formatoFechaHora } from '#shared/texto'
+import { formatoFecha, formatoFechaHora } from '#shared/texto'
 import type { DetalleSolicitudDto, SolicitudesDirectorioDto } from '~~/server/services/registro-directorio'
 
 definePageMeta({ layout: 'plataforma', permiso: 'profesional.validar' })
@@ -182,7 +195,7 @@ const { enviando, error, enviar } = useEnvio()
 async function aprobar() {
   const r = await enviar(() => api<{ slug: string | null }>(`/api/directorio/solicitudes/${d.value!.id}/aprobar`, { method: 'POST' }))
   if (r.ok) {
-    toast.add({ title: 'Ficha publicada en el directorio médico', color: 'success', icon: 'i-lucide-check' })
+    toast.add({ title: d.value!.apareceDirectorio ? 'Ficha publicada en el directorio médico' : 'Registro aprobado', color: 'success', icon: 'i-lucide-check' })
     await abrir(d.value!.id)
     fichaPublicada.value = r.valor.slug ?? fichaPublicada.value
     refresh()

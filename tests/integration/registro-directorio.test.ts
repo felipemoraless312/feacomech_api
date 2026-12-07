@@ -22,7 +22,9 @@ function datos(municipioId: string, extra: Record<string, unknown> = {}) {
     colegio: COLEGIOS_AFILIADOS[0]!.slug,
     consultorios: [{ direccion: 'Av. Central 10', municipioId, horario: 'Lunes a viernes de 9:00 a 14:00', latitud: 16.75, longitud: -93.11 }],
     servicios: ['- Control prenatal', 'Control prenatal', `Servicio ${s}`],
-    rfc: 'perm-900101-ab1', regimenFiscal: '612',
+    rfc: 'perm-900101-ab1', curp: 'perm900101mcsnrr09',
+    certConsejo: true, certConsejoNombre: 'Consejo Mexicano de Prueba', certConsejoVigencia: '2028-06-30',
+    apareceDirectorio: true, consultoriosPublicos: [0],
     aceptaAviso: true, autorizaPublicar: true,
     ...extra,
   })
@@ -38,6 +40,15 @@ describe('registro en el directorio médico', () => {
     expect(d.celular).toBe('9611234567')
     expect(d.cedula).toBe('12345678')
     expect(d.rfc).toBe('PERM900101AB1')
+    expect(d.curp).toBe('PERM900101MCSNRR09')
+    expect(() => datos(m, { curp: 'XYZ' })).toThrow()
+    expect(() => datos(m, { certConsejoVigencia: null })).toThrow()
+    expect(() => datos(m, { consultoriosPublicos: [] })).toThrow()
+    expect(() => datos(m, { autorizaPublicar: false })).toThrow()
+    // Sin directorio no se piden colegio, domicilio público ni autorización.
+    expect(datos(m, { apareceDirectorio: false, colegio: null, consultoriosPublicos: [], autorizaPublicar: false }).apareceDirectorio).toBe(false)
+    // Institución: con nombre exige municipio y domicilio.
+    expect(() => datos(m, { institucion: 'IMSS' })).toThrow()
     expect(d.servicios).toHaveLength(2)
     expect(() => datos(m, { rfc: 'XYZ' })).toThrow()
     expect(() => datos(m, { aceptaAviso: false })).toThrow()
@@ -63,7 +74,7 @@ describe('registro en el directorio médico', () => {
     const { id } = await enviarSolicitud(d, null, '127.0.0.1')
 
     const det = await detalleSolicitud(id)
-    expect(det).toMatchObject({ especialidad: d.especialidadOtra, cuentaExistente: null, regimenNombre: expect.any(String) })
+    expect(det).toMatchObject({ especialidad: d.especialidadOtra, cuentaExistente: null, curp: 'PERM900101MCSNRR09', apareceDirectorio: true })
 
     const r = await aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })
     expect(r.slug).toBeTruthy()
@@ -79,6 +90,7 @@ describe('registro en el directorio médico', () => {
     const texto = JSON.stringify(f)
     expect(texto).not.toContain('PERM900101AB1')
     expect(texto).not.toContain('9611234567')
+    expect(texto).not.toContain('PERM900101MCSNRR09')
 
     await expect(aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })).rejects.toMatchObject({ statusCode: 409 })
   })
@@ -93,6 +105,36 @@ describe('registro en el directorio médico', () => {
     const r = await aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })
     expect(r.usuarioId).toBe(existente.id)
     expect(await prisma.usuario.count({ where: { email: existente.email } })).toBe(1)
+  })
+
+  it('publica sólo los domicilios elegidos, incluida la institución', async () => {
+    const m = await municipio()
+    const revisor = await crearUsuarioPrueba()
+    const d = datos(m.id, {
+      consultorios: [
+        { direccion: 'Calle Uno 1', municipioId: m.id },
+        { direccion: 'Calle Dos 2', municipioId: m.id },
+      ],
+      consultoriosPublicos: [1],
+      institucion: 'Hospital de Prueba', municipioTrabajoId: m.id, direccionTrabajo: 'Blvd. Central 100', mostrarInstitucion: true,
+    })
+    const { id } = await enviarSolicitud(d, null, null)
+    const r = await aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })
+    const f = await fichaMedico(r.slug!)
+    expect(f.consultorios.map(c => c.direccion).sort()).toEqual(['Blvd. Central 100', 'Calle Dos 2'])
+  })
+
+  it('sin directorio, aprobar valida el registro pero no publica ficha', async () => {
+    const m = await municipio()
+    const revisor = await crearUsuarioPrueba()
+    const d = datos(m.id, { apareceDirectorio: false, colegio: null, consultoriosPublicos: [], autorizaPublicar: false })
+    const { id } = await enviarSolicitud(d, null, null)
+    expect((await pendientes(d.correo)).datos[0]).toMatchObject({ apareceDirectorio: false })
+    await aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })
+    const u = await prisma.usuario.findUniqueOrThrow({ where: { email: d.correo }, include: { perfil: true } })
+    expect(u.perfil).toMatchObject({ cedulaProfesional: '12345678', estadoValidacion: 'VALIDADO', publicarDirectorio: false, directorioAprobadoEn: null })
+    const busqueda = await buscarMedicos(buscarMedicosQuery.parse({ q: d.apellidoPaterno }))
+    expect(busqueda.datos).toHaveLength(0)
   })
 
   it('rechazar deja el motivo y no publica nada', async () => {

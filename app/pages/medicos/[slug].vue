@@ -165,7 +165,7 @@ const mapaDe = (c: Consultorio) =>
   || (c.latitud !== null && c.longitud !== null ? `https://www.google.com/maps/dir/?api=1&destination=${c.latitud},${c.longitud}` : null)
   || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([c.nombre, direccionDe(c)].filter(Boolean).join(', '))}`
 const puntos = computed(() => (m.value?.consultorios ?? []).flatMap(c => (c.latitud !== null && c.longitud !== null
-  ? [{ id: c.id, lat: c.latitud, lng: c.longitud, slug: m.value!.slug, medico: c.nombre || m.value!.nombre, especialidad: null, nombre: null, direccion: c.direccion, municipio: c.municipio.nombre }]
+  ? [{ id: c.id, lat: c.latitud, lng: c.longitud, slug: m.value!.slug, medico: c.nombre || m.value!.nombre, especialidad: null, nombre: null, direccion: c.direccion, municipio: c.municipio.nombre, fotoId: m.value!.fotoId, nombreMedico: m.value!.nombre }]
   : [])))
 const MENSAJE = 'Hola, vi su ficha en el directorio médico de la FEACOMECH y quisiera solicitar una cita.'
 
