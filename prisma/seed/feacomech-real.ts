@@ -327,7 +327,7 @@ async function noticias(autorId: string | null, dermatologia: { id: string }) {
       titulo: 'Anuncian el Simposio de Dermatología en Tuxtla Gutiérrez',
       resumen: 'La Federación y el Colegio de Dermatología de Chiapas organizaron un simposio sobre las diez dermatosis más frecuentes del estado.',
       contenido: [
-        'La Federación de Asociaciones y Colegios Médicos del Estado de Chiapas, presidida por el Dr. Didier Gómez Trujillo, y el Colegio de Dermatología de Chiapas, presidido por la Dra. Fanny Kramsky Soto, anunciaron el Simposio de Dermatología, el 26 de octubre en el Hotel Marriott de Tuxtla Gutiérrez, de 8:00 a 15:00 horas.',
+        'La Federación de Asociaciones y Colegios Médicos del Estado de Chiapas, presidida por el Dr. Didier Gómez Trujillo, y el Colegio de Dermatología de Chiapas, presidido por la Dra. Fanny Kramsky Soto, anunciaron el Simposio de Dermatología, que se realizó el 26 de octubre de 2024 en el Hotel Marriott de Tuxtla Gutiérrez, de 8:00 a 15:00 horas.',
         'El programa abordó las diez dermatosis más frecuentes de Chiapas, con ponentes como la investigadora en dermatitis atópica Angélica Palencia y el especialista chiapaneco en micología Alejandro Bonifaz. Contó con 400 lugares presenciales y transmisión en línea, y estuvo dirigido a médicos generales, especialistas, estudiantes y personal de enfermería.',
         `Fuente: Sie7e de Chiapas, 4 de septiembre de 2024 (${URL_SIE7E}).`,
       ].join('\n\n'),
@@ -338,7 +338,7 @@ async function noticias(autorId: string | null, dermatologia: { id: string }) {
       resumen: 'El Congreso de Chiapas y la Federación firmaron un convenio para desarrollar acciones de capacitación y promoción en salud pública.',
       contenido: [
         'El Congreso del Estado de Chiapas firmó un convenio con la Federación de Asociaciones y Colegios Médicos para el desarrollo de acciones de capacitación y promoción en salud pública, en beneficio de la ciudadanía.',
-        'En el acto participó el presidente de la Federación, Dr. José Ricardo Tovilla Victoria, y el coordinador de Enlace Legislativo, Humberto Idelfonso Hernández Rojas, quien informó que la Federación agrupaba entonces 28 colegios.',
+        'En el acto participaron el presidente de la Federación, Dr. José Ricardo Tovilla Victoria, y el coordinador de Enlace Legislativo, Humberto Idelfonso Hernández Rojas, quien informó que la Federación agrupaba entonces 28 colegios.',
         `Fuente: Notinúcleo, 14 de enero de 2021 (${URL_NOTINUCLEO}).`,
       ].join('\n\n'),
     },
@@ -369,7 +369,8 @@ async function noticias(autorId: string | null, dermatologia: { id: string }) {
       contenido: [
         'Tuxtla Gutiérrez será sede, el 11 y 12 de diciembre de 2026, del primer Congreso Internacional de Emergencias Obstétricas que se realiza en Chiapas. El programa se centra en la prevención y atención de complicaciones del embarazo y el parto, en especial la preeclampsia y la hemorragia posparto, e incluye talleres prácticos.',
         'Contará con más de 23 ponencias de especialistas de Panamá, Colombia, Nicaragua, El Salvador, otras entidades del país y Chiapas. La convocatoria está abierta a estudiantes, personal de enfermería, médicos generales y especialistas.',
-        'Se trata de un evento externo a la Federación; se difunde como información de interés para la comunidad médica. Consulte la sede, el registro y los costos con el comité organizador.',
+        'El congreso tiene el aval académico del Colegio de Medicina Materno Fetal del Estado de Chiapas, A.C., y se realizará en el Hotel Fiesta Inn Plaza Ámbar de Tuxtla Gutiérrez. Otorga 30 puntos para la certificación del Consejo Mexicano de Ginecología y Obstetricia (CMGO). Las cuotas de inscripción y los teléfonos de informes aparecen en el cartel.',
+        'Se trata de un evento externo a la Federación; se difunde como información de interés para la comunidad médica.',
         `Fuentes: El Heraldo de México, 30 de octubre de 2026 (${URL_HERALDO_2026}); Canal 13 Chiapas, 30 de octubre de 2026.`,
       ].join('\n\n'),
     },

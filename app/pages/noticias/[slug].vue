@@ -28,12 +28,22 @@
               <img src="/img/marca/escudo-160.png" alt="" class="h-7 w-auto" width="138" height="160">
             </span>
             <div class="leading-tight">
-              <p class="font-display font-bold tracking-[0.04em]">
-                {{ n.organizacion ? 'Emitida por' : 'FEACOMECH' }}
-              </p>
-              <p class="text-sm text-white/70">
-                {{ n.organizacion?.nombre || 'Federación de Asociaciones y Colegios Médicos del Estado de Chiapas' }}
-              </p>
+              <template v-if="n.organizacion">
+                <p class="font-display font-semibold">
+                  {{ n.organizacion.nombre }}
+                </p>
+                <p class="text-sm text-white/70">
+                  Organización integrante de la FEACOMECH
+                </p>
+              </template>
+              <template v-else>
+                <p class="font-display font-bold tracking-[0.04em]">
+                  FEACOMECH
+                </p>
+                <p class="text-sm text-white/70">
+                  Federación de Asociaciones y Colegios Médicos del Estado de Chiapas
+                </p>
+              </template>
             </div>
           </div>
           <p class="text-sm text-white/80">
@@ -91,7 +101,16 @@
             <h2 id="fuentes" class="font-display text-base font-semibold text-marca-900 dark:text-white">
               Fuentes
             </h2>
-            <SitioTexto v-for="(f, i) in partes.fuentes" :key="i" :texto="f.replace(/^Fuentes?:\s*/i, '')" class="mt-2 !text-sm" />
+            <ul class="mt-3 space-y-2.5">
+              <li v-for="(f, i) in partes.fuentes" :key="i" class="flex gap-2.5 text-sm leading-snug">
+                <UIcon :name="f.url ? 'i-lucide-external-link' : 'i-lucide-newspaper'" class="mt-0.5 size-4 shrink-0 text-acento-600" />
+                <span class="min-w-0">
+                  <a v-if="f.url" :href="f.url" target="_blank" rel="noopener noreferrer nofollow" class="font-medium text-marca-900 underline decoration-marca-300 underline-offset-2 hover:text-primary hover:decoration-primary dark:text-white">{{ f.texto }}</a>
+                  <span v-else class="text-gris-700 dark:text-white/80">{{ f.texto }}</span>
+                  <span v-if="f.url" class="block text-xs text-gris-600 dark:text-white/50">{{ dominio(f.url) }}</span>
+                </span>
+              </li>
+            </ul>
           </section>
         </div>
 
@@ -218,9 +237,14 @@ const partes = computed(() => {
   return {
     cuerpo: parrafos.filter(p => !esCredito(p) && !esFuente(p)).join('\n\n'),
     credito: parrafos.find(esCredito) ?? null,
-    fuentes: parrafos.filter(esFuente),
+    // «Fuentes: Medio, fecha (url); Otro medio, fecha.» → una entrada por medio, enlazada si trae dirección
+    fuentes: parrafos.filter(esFuente).flatMap(p => p.replace(/^fuentes?\s*:\s*/i, '').replace(/\.\s*$/, '').split(/;\s+/)).map((f) => {
+      const m = f.match(/^(.*?)\s*\((https?:\/\/[^\s)]+)\)$/)
+      return m ? { texto: m[1]!, url: m[2]! } : { texto: f, url: null }
+    }),
   }
 })
+const dominio = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }
 
 // Compartir
 const enlace = useRequestURL().href
