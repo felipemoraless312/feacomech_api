@@ -1,100 +1,173 @@
-<!-- Noticia: en pantallas anchas, portada a todo el ancho, el texto en una columna de lectura
-     cómoda con «Más noticias» al lado y la galería a todo el ancho. En el celular, una columna. -->
+<!-- Noticia con lenguaje de boletín institucional: banda morada con el título, la entradilla y
+     quién la emite; portada montada sobre la banda con su pie; el texto en una columna de lectura
+     con marca de cierre, galería con pies visibles y fuentes al final; al lado, los datos de la
+     nota, compartir y más noticias. En el celular todo va en una columna. -->
 <template>
-  <article v-if="n">
-    <header class="relative isolate overflow-hidden bg-gradient-to-b from-marca-50 to-default dark:from-marca-950/40">
-      <UContainer class="py-10 sm:py-14">
-        <NuxtLink to="/noticias" class="inline-flex items-center gap-1 text-sm text-muted hover:text-highlighted">
-          <UIcon name="i-lucide-arrow-left" class="size-4" /> Noticias
-        </NuxtLink>
-        <p class="entrada mt-6 text-sm font-semibold uppercase tracking-[0.14em] text-marca-700 dark:text-marca-300">
-          {{ NOMBRE_NOTICIA[n.tipo] }}
-        </p>
-        <h1 class="entrada mt-3 max-w-5xl font-display text-3xl font-semibold leading-tight tracking-[-0.02em] text-highlighted text-balance sm:text-5xl" style="--retraso: 80ms">
+  <article v-if="n" class="bg-[#f7f4fb] dark:bg-marca-950">
+    <!-- Encabezado -->
+    <header class="banda relative isolate text-white" :class="n.portadaId ? 'pb-28 sm:pb-36' : 'pb-12 sm:pb-16'">
+      <UContainer class="pt-8 sm:pt-12">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <NuxtLink to="/noticias" class="inline-flex items-center gap-1.5 text-sm text-white/75 hover:text-white">
+            <UIcon name="i-lucide-arrow-left" class="size-4" />Sala de prensa
+          </NuxtLink>
+          <span class="rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-white ring-1 ring-white/25">{{ NOMBRE_NOTICIA[n.tipo] }}</span>
+        </div>
+
+        <h1 class="entrada mt-8 max-w-4xl font-display text-[2rem] font-semibold leading-[1.08] tracking-[-0.015em] text-balance sm:text-5xl lg:text-[3.4rem]" style="--retraso: 60ms">
           {{ n.titulo }}
         </h1>
-        <p class="entrada mt-4 text-sm text-muted" style="--retraso: 140ms">
-          {{ formatoFecha(n.publicadaEn) }}
-          <template v-if="n.organizacion">
-            ·
-            <NuxtLink v-if="n.organizacion.slug" :to="`/directorio/${n.organizacion.slug}`" class="hover:text-primary">{{ n.organizacion.nombre }}</NuxtLink>
-            <template v-else>
-              {{ n.organizacion.nombre }}
-            </template>
-          </template>
+        <p v-if="n.resumen" class="entrada mt-5 max-w-3xl text-lg leading-relaxed text-white/80 sm:text-xl" style="--retraso: 120ms">
+          {{ n.resumen }}
         </p>
+
+        <div class="filete mt-8 h-[3px] w-24 rounded-full" aria-hidden="true" />
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+          <div class="flex items-center gap-3">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white">
+              <img src="/img/marca/escudo-160.png" alt="" class="h-7 w-auto" width="138" height="160">
+            </span>
+            <div class="leading-tight">
+              <p class="font-display font-bold tracking-[0.04em]">
+                {{ n.organizacion ? 'Emitida por' : 'FEACOMECH' }}
+              </p>
+              <p class="text-sm text-white/70">
+                {{ n.organizacion?.nombre || 'Federación de Asociaciones y Colegios Médicos del Estado de Chiapas' }}
+              </p>
+            </div>
+          </div>
+          <p class="text-sm text-white/80">
+            <time :datetime="String(n.publicadaEn)">{{ fechaLarga(n.publicadaEn) }}</time>
+          </p>
+        </div>
       </UContainer>
     </header>
 
-    <UContainer class="space-y-10 pb-20">
-      <!-- Proporción original (banners horizontales y carteles verticales se ven completos); clic = tamaño real -->
-      <a v-if="n.portadaId" :href="`/api/archivos/${n.portadaId}`" target="_blank" rel="noopener" class="entrada block" title="Ver imagen en tamaño completo">
-        <img :src="`/api/archivos/${n.portadaId}`" :alt="n.titulo" class="mx-auto h-auto max-h-[80vh] w-auto max-w-full rounded-2xl shadow-tarjeta">
-      </a>
+    <UContainer class="pb-20">
+      <!-- Portada montada sobre la banda, en su proporción original; clic = tamaño real -->
+      <figure v-if="n.portadaId" class="entrada relative -mt-20 sm:-mt-28" style="--retraso: 160ms">
+        <a :href="`/api/archivos/${n.portadaId}`" target="_blank" rel="noopener" class="block" title="Ver imagen en tamaño completo">
+          <img :src="`/api/archivos/${n.portadaId}`" :alt="n.titulo" class="mx-auto h-auto max-h-[78vh] w-auto max-w-full rounded-2xl bg-white shadow-[0_30px_60px_-30px_rgb(30_18_48/0.55)] ring-1 ring-black/5">
+        </a>
+        <figcaption v-if="partes.credito" class="mx-auto mt-3 max-w-full text-center text-sm text-gris-600 dark:text-white/60">
+          {{ partes.credito }}
+        </figcaption>
+      </figure>
 
-      <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-16">
-        <div class="min-w-0 max-w-[72ch] space-y-6">
-          <p v-if="n.resumen" class="justificado text-xl leading-relaxed text-highlighted">
-            {{ n.resumen }}
-          </p>
-          <SitioTexto :texto="n.contenido" />
+      <div class="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-20">
+        <!-- Texto -->
+        <div class="min-w-0">
+          <div class="cuerpo max-w-[68ch]">
+            <SitioTexto :texto="partes.cuerpo" class="!text-[1.075rem] !leading-[1.75] !text-gris-700 dark:!text-white/80" />
+            <p class="mt-8 text-acento-600" aria-hidden="true">
+              ◆
+            </p>
+          </div>
+
+          <!-- Galería con pies visibles -->
+          <section v-if="n.fotos?.length" class="mt-14" aria-labelledby="galeria">
+            <div class="flex items-baseline justify-between gap-4 border-b border-marca-200 pb-3 dark:border-white/10">
+              <h2 id="galeria" class="font-display text-2xl font-semibold text-marca-900 dark:text-white">
+                Galería
+              </h2>
+              <p class="text-sm text-gris-600 dark:text-white/60">
+                {{ n.fotos.length }} {{ n.fotos.length === 1 ? 'fotografía' : 'fotografías' }}
+              </p>
+            </div>
+            <div class="mt-5 grid gap-x-5 gap-y-7 sm:grid-cols-2">
+              <figure v-for="(f, i) in n.fotos" :key="f.id" :class="n.fotos.length % 2 === 1 && i === 0 ? 'sm:col-span-2' : ''">
+                <button type="button" class="group block w-full overflow-hidden rounded-xl bg-marca-100 dark:bg-white/5" :aria-label="`Ampliar foto ${i + 1}${f.pie ? `: ${f.pie}` : ''}`" @click="visor = i">
+                  <img :src="`/api/archivos/${f.archivoId}`" :alt="f.pie ?? `Foto ${i + 1} de ${n.titulo}`" loading="lazy" class="w-full object-cover transition duration-500 group-hover:scale-[1.02]" :class="n.fotos.length % 2 === 1 && i === 0 ? 'aspect-[16/8]' : 'aspect-[4/3]'">
+                </button>
+                <figcaption v-if="f.pie" class="mt-2.5 border-l-2 border-acento-500 pl-3 text-sm leading-snug text-gris-700 dark:text-white/70">
+                  {{ f.pie }}
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <!-- Fuentes -->
+          <section v-if="partes.fuentes.length" class="mt-14 max-w-[68ch] rounded-2xl bg-white p-5 ring-1 ring-marca-200 dark:bg-white/5 dark:ring-white/10" aria-labelledby="fuentes">
+            <h2 id="fuentes" class="font-display text-base font-semibold text-marca-900 dark:text-white">
+              Fuentes
+            </h2>
+            <SitioTexto v-for="(f, i) in partes.fuentes" :key="i" :texto="f.replace(/^Fuentes?:\s*/i, '')" class="mt-2 !text-sm" />
+          </section>
         </div>
 
-        <!-- Más noticias (al lado del texto; en el celular, al final) -->
-        <aside v-if="otras.length" class="order-last lg:order-none" aria-labelledby="mas-noticias">
-          <div class="lg:sticky lg:top-[calc(var(--ui-header-height)+1.5rem)]">
-            <h2 id="mas-noticias" class="font-display text-lg font-semibold text-highlighted">
+        <!-- Columna lateral -->
+        <aside class="space-y-6 lg:sticky lg:top-[calc(var(--ui-header-height)+1.5rem)] lg:self-start">
+          <section class="rounded-2xl bg-white p-5 ring-1 ring-marca-200 dark:bg-white/5 dark:ring-white/10" aria-labelledby="datos-nota">
+            <h2 id="datos-nota" class="font-display text-base font-semibold text-marca-900 dark:text-white">
+              Datos de la nota
+            </h2>
+            <dl class="mt-3 divide-y divide-marca-100 text-sm dark:divide-white/10">
+              <div class="flex justify-between gap-4 py-2.5">
+                <dt class="text-gris-600 dark:text-white/60">
+                  Tipo
+                </dt>
+                <dd class="text-right font-medium text-marca-950 dark:text-white">
+                  {{ NOMBRE_NOTICIA[n.tipo] }}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-4 py-2.5">
+                <dt class="text-gris-600 dark:text-white/60">
+                  Publicada
+                </dt>
+                <dd class="text-right font-medium text-marca-950 dark:text-white">
+                  {{ fechaLarga(n.publicadaEn) }}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-4 py-2.5">
+                <dt class="text-gris-600 dark:text-white/60">
+                  Emite
+                </dt>
+                <dd class="text-right font-medium text-marca-950 dark:text-white">
+                  <NuxtLink v-if="n.organizacion?.slug" :to="`/directorio/${n.organizacion.slug}`" class="hover:text-primary">{{ n.organizacion.nombre }}</NuxtLink>
+                  <template v-else>
+                    {{ n.organizacion?.nombre || 'FEACOMECH' }}
+                  </template>
+                </dd>
+              </div>
+            </dl>
+
+            <p class="mt-4 text-sm font-medium text-marca-950 dark:text-white">
+              Compartir
+            </p>
+            <div class="mt-2 flex gap-2">
+              <UButton :to="enlaceWhatsapp" target="_blank" icon="i-lucide-message-circle" color="neutral" variant="soft" aria-label="Compartir por WhatsApp" />
+              <UButton :to="`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(enlace)}`" target="_blank" icon="i-lucide-facebook" color="neutral" variant="soft" aria-label="Compartir en Facebook" />
+              <UButton :icon="copiado ? 'i-lucide-check' : 'i-lucide-link'" :label="copiado ? 'Enlace copiado' : 'Copiar enlace'" color="neutral" variant="soft" class="flex-1 justify-center" @click="copiar" />
+            </div>
+          </section>
+
+          <section v-if="otras.length" aria-labelledby="mas-noticias">
+            <h2 id="mas-noticias" class="font-display text-base font-semibold text-marca-900 dark:text-white">
               Más noticias
             </h2>
-            <ul class="mt-4 divide-y divide-default">
+            <ul class="mt-3 space-y-1">
               <li v-for="o in otras" :key="o.slug">
-                <NuxtLink :to="`/noticias/${o.slug}`" class="group flex gap-3 py-3">
-                  <img v-if="o.portadaId" :src="`/api/archivos/${o.portadaId}`" alt="" loading="lazy" class="size-16 shrink-0 rounded-lg bg-muted object-cover">
-                  <span v-else class="flex size-16 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca-600 dark:bg-white/5">
-                    <UIcon name="i-lucide-newspaper" class="size-6" />
+                <NuxtLink :to="`/noticias/${o.slug}`" class="group -mx-2 flex gap-3 rounded-xl p-2 transition-colors hover:bg-white dark:hover:bg-white/5">
+                  <img v-if="o.portadaId" :src="`/api/archivos/${o.portadaId}`" alt="" loading="lazy" class="aspect-[4/3] w-20 shrink-0 rounded-lg bg-marca-100 object-cover">
+                  <span v-else class="flex aspect-[4/3] w-20 shrink-0 items-center justify-center rounded-lg bg-marca-900">
+                    <img src="/img/marca/escudo-160.png" alt="" class="h-8 w-auto opacity-90" width="138" height="160">
                   </span>
                   <span class="min-w-0">
-                    <span class="line-clamp-3 text-sm font-semibold leading-snug text-highlighted group-hover:text-primary">{{ o.titulo }}</span>
-                    <span class="mt-1 block text-xs text-muted">{{ NOMBRE_NOTICIA[o.tipo] }}, {{ formatoFecha(o.publicadaEn) }}</span>
+                    <span class="line-clamp-3 text-sm font-semibold leading-snug text-marca-950 group-hover:text-primary dark:text-white">{{ o.titulo }}</span>
+                    <span class="mt-1 block text-xs text-gris-600 dark:text-white/60">{{ fechaLarga(o.publicadaEn) }}</span>
                   </span>
                 </NuxtLink>
               </li>
             </ul>
-            <UButton to="/noticias" label="Ver todas las noticias" icon="i-lucide-arrow-left" color="neutral" variant="soft" block class="mt-4" />
-          </div>
+            <UButton to="/noticias" label="Ir a la sala de prensa" trailing-icon="i-lucide-arrow-right" color="neutral" variant="link" class="mt-2 px-0" />
+          </section>
         </aside>
-      </div>
-
-      <!-- Galería de fotos (a todo el ancho) -->
-      <section v-if="n.fotos?.length" class="space-y-4">
-        <h2 class="flex items-center gap-2 font-display text-xl font-semibold text-highlighted">
-          <UIcon name="i-lucide-images" class="size-5 text-primary" /> Galería
-          <span class="text-sm font-normal text-muted">· {{ n.fotos.length }} {{ n.fotos.length === 1 ? 'foto' : 'fotos' }}</span>
-        </h2>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 lg:gap-3">
-          <button
-            v-for="(f, i) in n.fotos"
-            :key="f.id"
-            type="button"
-            class="group relative block overflow-hidden rounded-xl bg-muted"
-            :class="n.fotos.length > 2 && i === 0 ? 'col-span-2 row-span-2 aspect-square sm:aspect-auto' : 'aspect-[4/3]'"
-            :aria-label="f.pie ?? `Ver foto ${i + 1}`"
-            @click="visor = i"
-          >
-            <img :src="`/api/archivos/${f.archivoId}`" :alt="f.pie ?? `Foto ${i + 1} de ${n.titulo}`" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-105">
-            <span v-if="f.pie" class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 pt-8 text-left text-xs text-white opacity-0 transition group-hover:opacity-100">{{ f.pie }}</span>
-          </button>
-        </div>
-      </section>
-
-      <div v-if="!otras.length" class="border-t border-default pt-6">
-        <UButton to="/noticias" label="Más noticias" icon="i-lucide-arrow-left" color="neutral" variant="ghost" />
       </div>
     </UContainer>
 
     <!-- Visor de la galería -->
     <Teleport to="body">
-      <div v-if="visor !== null && n.fotos?.[visor]" class="fixed inset-0 z-[100] flex flex-col bg-black/95 text-white" role="dialog" aria-modal="true" aria-label="Galería" @click.self="visor = null">
+      <div v-if="n && visor !== null && n.fotos?.[visor]" class="fixed inset-0 z-[100] flex flex-col bg-black/95 text-white" role="dialog" aria-modal="true" aria-label="Galería" @click.self="visor = null">
         <div class="flex items-center justify-between p-3 sm:p-4">
           <p class="text-sm text-white/60">{{ visor + 1 }} de {{ n.fotos.length }}</p>
           <button type="button" class="rounded-full p-2 hover:bg-white/10" aria-label="Cerrar" @click="visor = null"><UIcon name="i-lucide-x" class="size-6" /></button>
@@ -112,7 +185,7 @@
 
 <script setup lang="ts">
 import { NOMBRE_NOTICIA } from '#shared/schemas/portal'
-import { formatoFecha } from '#shared/texto'
+import { ZONA_HORARIA } from '#shared/texto'
 import type { NoticiaPublica } from '~~/server/services/noticias'
 
 const route = useRoute()
@@ -129,6 +202,35 @@ useCompartir({
   descripcion: () => n.value?.resumen ?? n.value?.contenido.slice(0, 200),
   imagen: () => n.value?.portadaId ? `/api/archivos/${n.value.portadaId}` : null,
 })
+
+const fmtLarga = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA_HORARIA })
+const fechaLarga = (f: string | Date | null) => (f ? fmtLarga.format(new Date(f)) : '')
+
+/**
+ * El contenido trae al final el crédito de la foto («Foto: …», «Imagen ilustrativa: …») y las
+ * fuentes («Fuente: …»). Se separan del cuerpo: el crédito va al pie de la portada y las fuentes
+ * en su propio bloque.
+ */
+const partes = computed(() => {
+  const parrafos = (n.value?.contenido ?? '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+  const esCredito = (p: string) => /^(fotos?|imagen(es)?( ilustrativa)?)\s*:/i.test(p)
+  const esFuente = (p: string) => /^fuentes?\s*:/i.test(p)
+  return {
+    cuerpo: parrafos.filter(p => !esCredito(p) && !esFuente(p)).join('\n\n'),
+    credito: parrafos.find(esCredito) ?? null,
+    fuentes: parrafos.filter(esFuente),
+  }
+})
+
+// Compartir
+const enlace = useRequestURL().href
+const enlaceWhatsapp = computed(() => `https://wa.me/?text=${encodeURIComponent(`${n.value?.titulo ?? ''} ${enlace}`)}`)
+const copiado = ref(false)
+async function copiar() {
+  await navigator.clipboard.writeText(window.location.href)
+  copiado.value = true
+  setTimeout(() => (copiado.value = false), 2000)
+}
 
 // Otras noticias recientes para la columna lateral
 const { data: recientes } = await useFetch<{ datos: NoticiaPublica[] }>('/api/publico/noticias', { query: { porPagina: 5 }, key: 'noticias-recientes' })
@@ -150,3 +252,16 @@ onBeforeUnmount(() => {
   document.documentElement.style.overflow = ''
 })
 </script>
+
+<style scoped>
+/* Banda institucional: morado profundo con un rayado fino de seguridad (como la credencial). */
+.banda {
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 7px),
+    radial-gradient(90% 120% at 100% 0%, rgb(125 91 166 / 0.5), transparent 60%),
+    var(--color-marca-900);
+}
+.filete {
+  background: linear-gradient(90deg, var(--color-acento-500), var(--color-acento-300));
+}
+</style>
