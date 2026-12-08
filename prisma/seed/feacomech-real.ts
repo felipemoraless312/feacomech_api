@@ -374,12 +374,12 @@ async function noticias(autorId: string | null, dermatologia: { id: string }) {
       ].join('\n\n'),
     },
     {
-      // Fotos y datos enviados por la Federación (8 dic 2026); no hay nota de prensa publicada.
+      // Campaña del sábado 5 dic 2026; fotos y datos enviados por la Federación el 8 dic. Sin nota de prensa publicada.
       slug: 'campana-de-salud-unach-y-fundacion-chopo', tipo: 'ACTIVIDAD' as const, publicadaEn: '2026-12-08T18:00:00-06:00', destacada: true, organizacionId: null,
       titulo: 'UNACH y Fundación Chopo acercan una campaña de salud a la comunidad',
       resumen: 'La Universidad Autónoma de Chiapas y Fundación Chopo realizaron una jornada de atención y orientación en salud, con la participación del Dr. Radamés Ramírez Cano y el Dr. Hernán León Velasco.',
       contenido: [
-        'La Universidad Autónoma de Chiapas (UNACH) y Fundación Chopo, con su programa «Por tu salud», realizaron el 8 de diciembre de 2026 una campaña de salud abierta a la comunidad en las instalaciones de atención médica de la universidad. En ella participaron el Dr. Radamés Ramírez Cano, expresidente de la Federación (2022–2024), y el Dr. Hernán León Velasco, integrante de su consejo consultivo.',
+        'La Universidad Autónoma de Chiapas (UNACH) y Fundación Chopo, con su programa «Por tu salud», realizaron el sábado 5 de diciembre de 2026 una campaña de salud abierta a la comunidad en las instalaciones de atención médica de la universidad. En ella participaron el Dr. Radamés Ramírez Cano, expresidente de la Federación (2022–2024), y el Dr. Hernán León Velasco, integrante de su consejo consultivo.',
         'Durante la jornada, el personal de salud y el voluntariado de la fundación registraron a los asistentes, tomaron signos vitales como la presión arterial y entregaron material informativo para el cuidado de la salud. Acudieron familias completas: niñas y niños, adultos y personas mayores.',
         'La Federación de Asociaciones y Colegios Médicos del Estado de Chiapas reconoce estas colaboraciones entre universidades, instituciones y médicos colegiados, que acercan la prevención y la detección oportuna a la población.',
       ].join('\n\n'),
