@@ -373,6 +373,17 @@ async function noticias(autorId: string | null, dermatologia: { id: string }) {
         `Fuentes: El Heraldo de México, 30 de octubre de 2026 (${URL_HERALDO_2026}); Canal 13 Chiapas, 30 de octubre de 2026.`,
       ].join('\n\n'),
     },
+    {
+      // Fotos y datos enviados por la Federación (8 dic 2026); no hay nota de prensa publicada.
+      slug: 'campana-de-salud-unach-y-fundacion-chopo', tipo: 'ACTIVIDAD' as const, publicadaEn: '2026-12-08T18:00:00-06:00', destacada: true, organizacionId: null,
+      titulo: 'UNACH y Fundación Chopo acercan una campaña de salud a la comunidad',
+      resumen: 'La Universidad Autónoma de Chiapas y Fundación Chopo realizaron una jornada de atención y orientación en salud, con la participación del Dr. Radamés Ramírez Cano y el Dr. Hernán León Velasco.',
+      contenido: [
+        'La Universidad Autónoma de Chiapas (UNACH) y Fundación Chopo, con su programa «Por tu salud», realizaron el 8 de diciembre de 2026 una campaña de salud abierta a la comunidad en las instalaciones de atención médica de la universidad. En ella participaron el Dr. Radamés Ramírez Cano, expresidente de la Federación (2022–2024), y el Dr. Hernán León Velasco, integrante de su consejo consultivo.',
+        'Durante la jornada, el personal de salud y el voluntariado de la fundación registraron a los asistentes, tomaron signos vitales como la presión arterial y entregaron material informativo para el cuidado de la salud. Acudieron familias completas: niñas y niños, adultos y personas mayores.',
+        'La Federación de Asociaciones y Colegios Médicos del Estado de Chiapas reconoce estas colaboraciones entre universidades, instituciones y médicos colegiados, que acercan la prevención y la detección oportuna a la población.',
+      ].join('\n\n'),
+    },
   ]
   for (const n of lista) {
     if (await prisma.noticia.findUnique({ where: { slug: n.slug } })) continue
@@ -440,7 +451,57 @@ const PORTADAS_NOTICIAS: { slug: string, credito: string }[] = [
   { slug: 'programa-me-emociona-tu-salud-en-tuxtla', credito: 'Imagen ilustrativa: Pexels (licencia libre).' },
   { slug: 'la-federacion-pide-alto-a-la-criminalizacion-del-acto-medico', credito: 'Imagen ilustrativa: Pexels (licencia libre).' },
   { slug: 'la-federacion-pide-reconsiderar-la-reapertura-durante-la-pandemia', credito: 'Imagen ilustrativa: Pexels (licencia libre).' },
+  { slug: 'campana-de-salud-unach-y-fundacion-chopo', credito: 'Fotos: FEACOMECH.' },
 ]
+
+/**
+ * Galerías de fotos de las noticias (prisma/seed/imagenes/noticias/<slug>-<n>.jpg). Sólo se
+ * cargan si la noticia aún no tiene fotos: nunca se mezclan con las subidas desde la plataforma.
+ */
+const GALERIAS_NOTICIAS: { slug: string, fotos: { archivo: string, pie: string }[] }[] = [
+  {
+    slug: 'campana-de-salud-unach-y-fundacion-chopo',
+    fotos: [
+      { archivo: 'campana-de-salud-unach-y-fundacion-chopo-2.jpg', pie: 'Registro de los asistentes y entrega de material informativo de Fundación Chopo.' },
+      { archivo: 'campana-de-salud-unach-y-fundacion-chopo-3.jpg', pie: 'Voluntariado de Fundación Chopo «Por tu salud» y personal de la clínica universitaria con los asistentes.' },
+      { archivo: 'campana-de-salud-unach-y-fundacion-chopo-4.jpg', pie: 'Familias en la sala de espera durante la campaña.' },
+    ],
+  },
+]
+
+async function galeriasNoticias() {
+  const enBase = process.env.NUXT_ALMACEN === 'db' || (!process.env.NUXT_ALMACEN && !!process.env.VERCEL)
+  const carpeta = resolve(process.env.NUXT_DIR_ALMACEN || join(process.cwd(), 'almacen'))
+  let puestas = 0
+  for (const g of GALERIAS_NOTICIAS) {
+    const n = await prisma.noticia.findUnique({ where: { slug: g.slug }, select: { id: true, estado: true, _count: { select: { fotos: true } } } })
+    if (!n || n._count.fotos) continue
+    for (const [orden, f] of g.fotos.entries()) {
+      const datos = await readFile(join(import.meta.dirname, 'imagenes', 'noticias', f.archivo))
+      const id = randomUUID()
+      const ruta = `${id.slice(0, 2)}/${id}.jpg`
+      if (enBase) {
+        await prisma.contenidoArchivo.create({ data: { ruta, datos: new Uint8Array(datos) } })
+      }
+      else {
+        await mkdir(dirname(join(carpeta, ruta)), { recursive: true })
+        await writeFile(join(carpeta, ruta), datos, { flag: 'wx' })
+      }
+      await prisma.$transaction(async (tx) => {
+        const archivo = await tx.archivo.create({
+          data: {
+            nombreOriginal: f.archivo, mime: 'image/jpeg', tamano: datos.length, ruta,
+            sha256: createHash('sha256').update(datos).digest('hex'),
+            visibilidad: n.estado === 'PUBLICADA' ? 'PUBLICO' : 'AUTENTICADO',
+          },
+        })
+        await tx.fotoNoticia.create({ data: { noticiaId: n.id, archivoId: archivo.id, pie: f.pie, orden } })
+      })
+      puestas++
+    }
+  }
+  console.log(`  Galerías de noticias: ${puestas} foto(s) agregada(s).`)
+}
 
 async function portadasNoticias() {
   const enBase = process.env.NUXT_ALMACEN === 'db' || (!process.env.NUXT_ALMACEN && !!process.env.VERCEL)
@@ -490,6 +551,7 @@ async function main() {
   await vinculacion()
   await noticias(admin?.id ?? null, dermatologia)
   await portadasNoticias()
+  await galeriasNoticias()
   await portada()
   console.log('Listo. Revise y valide en la plataforma lo marcado como aproximado o por confirmar.')
 }
