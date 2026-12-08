@@ -54,12 +54,18 @@
     </header>
 
     <UContainer class="pb-20">
-      <!-- Portada montada sobre la banda, en su proporción original; clic = tamaño real -->
+      <!-- Portada: marco del ancho completo del contenido y proporción fija, alineado con el título y las
+           columnas. La imagen se ve completa (sin recortes) y el espacio que sobra se rellena con la
+           misma imagen desenfocada, así banners y carteles verticales quedan igual de ordenados. -->
       <figure v-if="n.portadaId" class="entrada relative -mt-20 sm:-mt-28" style="--retraso: 160ms">
-        <a :href="`/api/archivos/${n.portadaId}`" target="_blank" rel="noopener" class="block" title="Ver imagen en tamaño completo">
-          <img :src="`/api/archivos/${n.portadaId}`" :alt="n.titulo" class="mx-auto h-auto max-h-[78vh] w-auto max-w-full rounded-2xl bg-white shadow-[0_30px_60px_-30px_rgb(30_18_48/0.55)] ring-1 ring-black/5">
+        <a :href="`/api/archivos/${n.portadaId}`" target="_blank" rel="noopener" class="group relative block overflow-hidden rounded-2xl bg-marca-950 shadow-[0_30px_60px_-30px_rgb(30_18_48/0.6)] ring-1 ring-black/5" title="Ver imagen en tamaño completo">
+          <img :src="`/api/archivos/${n.portadaId}`" alt="" aria-hidden="true" class="absolute inset-0 size-full scale-110 object-cover opacity-70 blur-2xl">
+          <img :src="`/api/archivos/${n.portadaId}`" :alt="n.titulo" class="relative aspect-[4/3] max-h-[72vh] w-full object-contain sm:aspect-[16/8]">
+          <span class="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
+            <UIcon name="i-lucide-maximize-2" class="size-3.5" />Ver completa
+          </span>
         </a>
-        <figcaption v-if="partes.credito" class="mx-auto mt-3 max-w-full text-center text-sm text-gris-600 dark:text-white/60">
+        <figcaption v-if="partes.credito" class="mt-3 text-sm text-gris-600 dark:text-white/60">
           {{ partes.credito }}
         </figcaption>
       </figure>
