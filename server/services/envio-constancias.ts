@@ -4,13 +4,17 @@
 // registro, o participación cargada: talleres, ponencias…). Un solo correo por persona con
 // todas sus constancias. El estado de cada envío vive en EnvioConstancia; sin renglón = sin enviar.
 //
+// Envío por tipo: con un tipo elegido (p. ej. EVALUADOR) la lista muestra sólo a quien tiene ese
+// tipo y el correo lleva sólo esas constancias; las demás de la persona siguen como estaban. Los
+// folios enviados se acumulan, así cada tipo sabe si ya salió.
+//
 // Los correos se mandan en segundo plano (plugin envio-constancias), uno cada pocos segundos,
 // y SÓLO si el servidor tiene NUXT_ENVIO_CONSTANCIAS=activo y el SMTP configurado. Así el panel
 // se puede preparar y revisar (nombres, lista) sin que salga ningún correo.
 import { createError } from 'h3'
 import { JORNADAS_2026 } from '../../shared/jornadas2026'
 import { PARTICIPACION, type TipoParticipacion } from '../../shared/constancias-jornadas'
-import { PAUSA_ENTRE_CORREOS_MS, type EstadoEnvio } from '../../shared/envio-constancias'
+import { PAUSA_ENTRE_CORREOS_MS, type EstadoEnvio, type TipoEnvio } from '../../shared/envio-constancias'
 import { prisma } from '../utils/prisma'
 import { enviarCorreoConDetalle, plantillaCorreo, smtpConfigurado, urlPublica, type Correo, type Firma } from '../utils/correo'
 import { firmaInstitucional } from '../utils/firma-correo'
@@ -92,26 +96,56 @@ async function destinatarios(soloCorreo?: string): Promise<Map<string, Destinata
   return mapa
 }
 
-/**
- * El estado se guarda por correo. Si después del envío se le agregaron constancias (p. ej. un
- * cartel a quien ya recibió su asistencia), las nuevas no han salido: cuenta como pendiente.
- */
-const tieneNuevas = (d: Destinatario, e?: { estado: string, folios: string[] }) =>
-  e?.estado === 'ENVIADO' && d.constancias.some(c => !e.folios.includes(c.folio))
+/** La persona sólo con las constancias de ese tipo (null si no tiene ninguna). */
+function delTipo(d: Destinatario, tipo: TipoEnvio): Destinatario | null {
+  if (tipo === 'TODOS') return d
+  const constancias = d.constancias.filter(c => c.tipo === tipo)
+  return constancias.length ? { ...d, nombre: constancias[0]!.nombre, constancias } : null
+}
 
-export async function listarEnvios(filtro: { q: string, estado: 'TODOS' | EstadoEnvio }) {
-  const [mapa, envios] = await Promise.all([
+/** Destinatarios de la vista: todos, o sólo quien tiene constancias de ese tipo (sólo con ésas). */
+async function destinatariosDe(tipo: TipoEnvio, soloCorreo?: string) {
+  const mapa = new Map<string, Destinatario>()
+  for (const [c, d] of await destinatarios(soloCorreo)) {
+    const f = delTipo(d, tipo)
+    if (f) mapa.set(c, f)
+  }
+  return mapa
+}
+
+interface Envio { estado: string, folios: string[], tipo: string | null }
+
+/**
+ * Estado de una persona en la vista de un tipo. La cola y los errores son del envío que se pidió
+ * (sólo cuentan en la vista de ese tipo o en la de todos). Enviado = todos sus folios de la vista
+ * ya salieron; si se le agregaron constancias después (p. ej. un cartel a quien ya recibió su
+ * asistencia), las nuevas no han salido: cuenta como pendiente.
+ */
+function estadoEn(d: Destinatario, e: Envio | undefined, tipo: TipoEnvio): { estado: EstadoEnvio, nuevasSinEnviar: boolean } {
+  if (!e) return { estado: 'PENDIENTE', nuevasSinEnviar: false }
+  if (e.estado !== 'ENVIADO' && (tipo === 'TODOS' || !e.tipo || e.tipo === tipo)) return { estado: e.estado as EstadoEnvio, nuevasSinEnviar: false }
+  const faltan = d.constancias.some(c => !e.folios.includes(c.folio))
+  return faltan ? { estado: 'PENDIENTE', nuevasSinEnviar: e.folios.length > 0 } : { estado: 'ENVIADO', nuevasSinEnviar: false }
+}
+
+export async function listarEnvios(filtro: { q: string, estado: 'TODOS' | EstadoEnvio, tipo: TipoEnvio }) {
+  const [completos, envios] = await Promise.all([
     destinatarios(),
     prisma.envioConstancia.findMany({ where: { eventoSlug: EVENTO } }),
   ])
   const porCorreo = new Map(envios.map(e => [e.correo, e]))
 
-  const todos = [...mapa.values()].map((d) => {
+  // Cuántas personas tienen cada tipo (para el filtro).
+  const tipos: Partial<Record<TipoEnvio, number>> = { TODOS: completos.size }
+  for (const d of completos.values()) {
+    for (const t of new Set(d.constancias.map(c => c.tipo))) tipos[t] = (tipos[t] ?? 0) + 1
+  }
+
+  const todos = [...completos.values()].map(d => delTipo(d, filtro.tipo)).filter(d => !!d).map((d) => {
     const e = porCorreo.get(d.correo)
     return {
       ...d,
-      estado: (tieneNuevas(d, e) ? 'PENDIENTE' : e?.estado ?? 'PENDIENTE') as EstadoEnvio,
-      nuevasSinEnviar: tieneNuevas(d, e),
+      ...estadoEn(d, e, filtro.tipo),
       error: e?.error ?? null,
       intentos: e?.intentos ?? 0,
       enviadoEn: e?.enviadoEn ?? null,
@@ -133,6 +167,7 @@ export async function listarEnvios(filtro: { q: string, estado: 'TODOS' | Estado
 
   return {
     resumen,
+    tipos,
     lista,
     envioActivo: envioActivo(),
     smtp: smtpConfigurado(),
@@ -144,25 +179,29 @@ export type DestinatarioDto = EnviosDto['lista'][number]
 
 // --- Cola ----------------------------------------------------------------------------------
 
-export async function encolar(sel: { correos: string[] } | { estado: 'PENDIENTE' | 'ERROR' }) {
-  const mapa = await destinatarios()
+/** Pone en cola: correos concretos o todos los de un estado, con todas sus constancias o sólo las de un tipo. */
+export async function encolar(sel: ({ correos: string[] } | { estado: 'PENDIENTE' | 'ERROR' }) & { tipo: TipoEnvio }) {
+  const [mapa, envios] = await Promise.all([
+    destinatariosDe(sel.tipo),
+    prisma.envioConstancia.findMany({ where: { eventoSlug: EVENTO }, select: { correo: true, estado: true, folios: true, tipo: true } }),
+  ])
+  const porCorreo = new Map(envios.map(e => [e.correo, e]))
   let correos: string[]
   if ('correos' in sel) {
     correos = sel.correos.map(normalizar).filter(c => mapa.has(c))
   }
-  else if (sel.estado === 'ERROR') {
-    correos = (await prisma.envioConstancia.findMany({ where: { eventoSlug: EVENTO, estado: 'ERROR' }, select: { correo: true } })).map(e => e.correo).filter(c => mapa.has(c))
-  }
   else {
-    const envios = new Map((await prisma.envioConstancia.findMany({ where: { eventoSlug: EVENTO }, select: { correo: true, estado: true, folios: true } })).map(e => [e.correo, e]))
-    correos = [...mapa.entries()].filter(([c, d]) => !envios.has(c) || tieneNuevas(d, envios.get(c))).map(([c]) => c)
+    correos = [...mapa.entries()].filter(([c, d]) => estadoEn(d, porCorreo.get(c), sel.tipo).estado === sel.estado).map(([c]) => c)
   }
+  // Lo que está saliendo en este momento no se toca.
+  correos = correos.filter(c => porCorreo.get(c)?.estado !== 'ENVIANDO')
   const ahora = new Date()
+  const tipo = sel.tipo === 'TODOS' ? null : sel.tipo
   for (const correo of correos) {
     await prisma.envioConstancia.upsert({
       where: { eventoSlug_correo: { eventoSlug: EVENTO, correo } },
-      create: { eventoSlug: EVENTO, correo, estado: 'EN_COLA', encoladoEn: ahora },
-      update: { estado: 'EN_COLA', encoladoEn: ahora, error: null },
+      create: { eventoSlug: EVENTO, correo, estado: 'EN_COLA', encoladoEn: ahora, tipo },
+      update: { estado: 'EN_COLA', encoladoEn: ahora, error: null, tipo },
     })
   }
   return { encolados: correos.length }
@@ -172,7 +211,7 @@ export async function encolar(sel: { correos: string[] } | { estado: 'PENDIENTE'
 export async function cancelarCola(correos?: string[]) {
   const where = { eventoSlug: EVENTO, estado: 'EN_COLA' as const, ...(correos?.length ? { correo: { in: correos.map(normalizar) } } : {}) }
   const [a, b] = await prisma.$transaction([
-    prisma.envioConstancia.updateMany({ where: { ...where, enviadoEn: { not: null } }, data: { estado: 'ENVIADO', encoladoEn: null } }),
+    prisma.envioConstancia.updateMany({ where: { ...where, enviadoEn: { not: null } }, data: { estado: 'ENVIADO', encoladoEn: null, tipo: null } }),
     prisma.envioConstancia.deleteMany({ where: { ...where, enviadoEn: null, intentos: 0 } }),
   ])
   // Los que fallaron alguna vez y se volvieron a encolar regresan a «Con error».
@@ -193,25 +232,27 @@ export async function procesarSiguiente(): Promise<boolean> {
   const tomado = await prisma.envioConstancia.updateMany({ where: { id: siguiente.id, estado: 'EN_COLA' }, data: { estado: 'ENVIANDO' } })
   if (!tomado.count) return true
 
-  const d = (await destinatarios(siguiente.correo)).get(siguiente.correo)
+  const tipo = (siguiente.tipo ?? 'TODOS') as TipoEnvio
+  const d = (await destinatariosDe(tipo, siguiente.correo)).get(siguiente.correo)
   if (!d?.constancias.length) {
-    await prisma.envioConstancia.update({ where: { id: siguiente.id }, data: { estado: 'ERROR', error: 'Ya no tiene constancias vigentes con este correo.', intentos: { increment: 1 } } })
+    const error = tipo === 'TODOS' ? 'Ya no tiene constancias vigentes con este correo.' : 'Ya no tiene constancias vigentes de este tipo con este correo.'
+    await prisma.envioConstancia.update({ where: { id: siguiente.id }, data: { estado: 'ERROR', error, intentos: { increment: 1 } } })
     return true
   }
   const r = await enviarCorreoConDetalle(correoConstancias(d, await firmaInstitucional()))
   await prisma.envioConstancia.update({
     where: { id: siguiente.id },
     data: r.ok
-      ? { estado: 'ENVIADO', enviadoEn: new Date(), error: null, folios: d.constancias.map(c => c.folio), intentos: { increment: 1 }, encoladoEn: null }
+      ? { estado: 'ENVIADO', enviadoEn: new Date(), error: null, folios: [...new Set([...siguiente.folios, ...d.constancias.map(c => c.folio)])], intentos: { increment: 1 }, encoladoEn: null, tipo: null }
       : { estado: 'ERROR', error: r.error.slice(0, 500), intentos: { increment: 1 }, encoladoEn: null },
   })
   return true
 }
 
 /** Correo de prueba: las constancias de una persona, enviadas a otra dirección. No cambia su estado. */
-export async function enviarPrueba(correo: string, para: string) {
+export async function enviarPrueba(correo: string, para: string, tipo: TipoEnvio = 'TODOS') {
   if (!smtpConfigurado()) throw createError({ statusCode: 409, message: 'El correo saliente (SMTP) no está configurado en el servidor.' })
-  const d = (await destinatarios(normalizar(correo))).get(normalizar(correo))
+  const d = (await destinatariosDe(tipo, normalizar(correo))).get(normalizar(correo))
   if (!d) throw createError({ statusCode: 404, message: 'Ese correo no tiene constancias.' })
   const c = correoConstancias(d, await firmaInstitucional())
   const r = await enviarCorreoConDetalle({ ...c, para, asunto: `[Prueba] ${c.asunto}` })
@@ -303,8 +344,8 @@ export function correoConstancias(d: Destinatario, firma?: Firma): Correo {
 }
 
 /** Vista previa del correo de una persona (para revisarlo en el panel). */
-export async function vistaPrevia(correo: string) {
-  const d = (await destinatarios(normalizar(correo))).get(normalizar(correo))
+export async function vistaPrevia(correo: string, tipo: TipoEnvio = 'TODOS') {
+  const d = (await destinatariosDe(tipo, normalizar(correo))).get(normalizar(correo))
   if (!d) throw createError({ statusCode: 404, message: 'Ese correo no tiene constancias.' })
   const c = correoConstancias(d, await firmaInstitucional())
   return { asunto: c.asunto, html: c.html }

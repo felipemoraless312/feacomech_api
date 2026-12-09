@@ -1,11 +1,13 @@
 <!-- Envío por correo de las constancias de las Jornadas 2026: a quién se envió, a quién no,
      quién tuvo error, corrección de nombres, vista previa y correo de prueba.
+     El filtro de tipo permite mandar cada tipo por separado (p. ej. sólo evaluación de carteles):
+     con un tipo elegido, la lista y los correos llevan únicamente esas constancias.
      Los correos salen en segundo plano desde el servidor (uno cada pocos segundos). -->
 <template>
   <PanelPagina id="constancias-jornadas" titulo="Envío de constancias · Jornadas 2026" tamano="xl">
     <template #acciones>
       <UButton icon="i-lucide-refresh-cw" color="neutral" variant="ghost" aria-label="Actualizar" :loading="status === 'pending'" @click="() => refresh()" />
-      <UButton icon="i-lucide-send" :label="`Enviar a pendientes (${nf(d?.resumen.PENDIENTE ?? 0)})`" :disabled="!d?.resumen.PENDIENTE" @click="confirmar({ estado: 'PENDIENTE' })" />
+      <UButton icon="i-lucide-send" :label="`Enviar ${tipo === 'TODOS' ? 'a pendientes' : `«${etiquetaTipo(tipo)}» a pendientes`} (${nf(d?.resumen.PENDIENTE ?? 0)})`" :disabled="!d?.resumen.PENDIENTE" @click="confirmar({ estado: 'PENDIENTE' })" />
     </template>
 
     <div v-if="d" class="space-y-6">
@@ -17,6 +19,25 @@
         </template>
       </UAlert>
       <UAlert v-if="!d.smtp" color="error" variant="subtle" icon="i-lucide-mail-warning" title="El correo saliente no está configurado" description="Sin SMTP no se pueden enviar ni los correos de prueba." />
+
+      <!-- Tipo de constancia: cada tipo se puede enviar por separado -->
+      <div class="space-y-2">
+        <p class="text-xs font-semibold uppercase tracking-wide text-dimmed">Tipo de constancia</p>
+        <div class="flex flex-wrap gap-2">
+          <UButton
+            v-for="t in opcionesTipo"
+            :key="t.value"
+            :label="`${t.label} (${nf(t.cantidad)})`"
+            size="sm"
+            :color="tipo === t.value ? 'primary' : 'neutral'"
+            :variant="tipo === t.value ? 'solid' : 'soft'"
+            @click="tipo = t.value"
+          />
+        </div>
+        <p v-if="tipo !== 'TODOS'" class="text-sm text-muted">
+          Sólo se muestran y se envían las constancias de <strong class="text-highlighted">{{ etiquetaTipo(tipo) }}</strong>: el correo no incluye las demás constancias de la persona.
+        </p>
+      </div>
 
       <!-- Cifras (también filtran la lista) -->
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -130,7 +151,7 @@
       </section>
 
       <p class="text-xs text-dimmed">
-        Se envía un solo correo por persona con todas sus constancias, uno cada {{ d.pausaSegundos }} segundos.
+        Se envía un solo correo por persona con todas sus constancias (o sólo las del tipo elegido arriba), uno cada {{ d.pausaSegundos }} segundos.
         «Con error» es el rechazo inmediato del servidor de correo; los rebotes que lleguen después (buzón inexistente)
         llegan a la bandeja de la cuenta remitente.
       </p>
@@ -199,7 +220,7 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { refDebounced, useIntervalFn } from '@vueuse/core'
 import { PARTICIPACION, type TipoParticipacion } from '#shared/constancias-jornadas'
-import { ESTADO_ENVIO } from '#shared/envio-constancias'
+import { ESTADO_ENVIO, TIPOS_ENVIO, type TipoEnvio } from '#shared/envio-constancias'
 import type { DestinatarioDto, EnviosDto } from '~~/server/services/envio-constancias'
 
 definePageMeta({ layout: 'plataforma', permiso: 'evento.gestionar' })
@@ -212,12 +233,18 @@ const toast = useToast()
 const { user } = useUserSession()
 const nf = (n: number) => n.toLocaleString('es-MX')
 const fecha = (f: string | Date) => new Date(f).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
-const etiquetaTipo = (t: TipoParticipacion) => (t === 'ASISTENTE' ? 'Asistencia' : PARTICIPACION[t].etiqueta)
+const etiquetaTipo = (t: TipoParticipacion | 'TODOS') => t === 'TODOS' ? 'Todas' : (t === 'ASISTENTE' ? 'Asistencia' : PARTICIPACION[t].etiqueta)
 
 const filtro = ref<Filtro>('TODOS')
+const tipo = ref<TipoEnvio>('TODOS')
 const busqueda = ref('')
 const q = refDebounced(busqueda, 300)
-const { data: d, status, refresh } = await useAsyncData('envio-constancias', () => api<EnviosDto>('/api/jornadas/constancias', { query: { q: q.value, estado: filtro.value } }), { watch: [q, filtro] })
+const { data: d, status, refresh } = await useAsyncData('envio-constancias', () => api<EnviosDto>('/api/jornadas/constancias', { query: { q: q.value, estado: filtro.value, tipo: tipo.value } }), { watch: [q, filtro, tipo] })
+
+// Sólo los tipos que tienen constancias.
+const opcionesTipo = computed(() => TIPOS_ENVIO
+  .filter(t => t === 'TODOS' || d.value?.tipos[t])
+  .map(t => ({ value: t, label: t === 'TODOS' ? 'Todas' : etiquetaTipo(t), cantidad: d.value?.tipos[t] ?? 0 })))
 
 // --- Cifras y progreso ---------------------------------------------------------------------
 const enCola = computed(() => (d.value?.resumen.EN_COLA ?? 0) + (d.value?.resumen.ENVIANDO ?? 0))
@@ -249,7 +276,7 @@ useIntervalFn(() => { if (enCola.value && document.visibilityState === 'visible'
 
 // --- Lista y selección ---------------------------------------------------------------------
 const limite = ref(200)
-watch([q, filtro], () => { limite.value = 200; seleccion.value = [] })
+watch([q, filtro, tipo], () => { limite.value = 200; seleccion.value = [] })
 const visibles = computed(() => d.value?.lista.slice(0, limite.value) ?? [])
 const seleccion = ref<string[]>([])
 const todosMarcados = computed(() => !!visibles.value.length && visibles.value.every(p => seleccion.value.includes(p.correo)))
@@ -259,7 +286,7 @@ function marcarTodos(v: boolean | 'indeterminate') {
 function alternar(correo: string) {
   seleccion.value = seleccion.value.includes(correo) ? seleccion.value.filter(c => c !== correo) : [...seleccion.value, correo]
 }
-const cambioDesdeEnvio = (p: DestinatarioDto) => p.foliosEnviados.length > 0 && p.constancias.map(c => c.folio).sort().join() !== [...p.foliosEnviados].sort().join()
+const cambioDesdeEnvio = (p: DestinatarioDto) => tipo.value === 'TODOS' && p.foliosEnviados.length > 0 && p.constancias.map(c => c.folio).sort().join() !== [...p.foliosEnviados].sort().join()
 
 function acciones(p: DestinatarioDto): DropdownMenuItem[][] {
   return [
@@ -283,16 +310,17 @@ const confirmacion = reactive({ abierto: false, texto: '', sel: null as Seleccio
 function confirmar(sel: Seleccion, p?: DestinatarioDto) {
   const r = d.value?.resumen
   confirmacion.sel = sel
-  confirmacion.texto = 'estado' in sel
+  const solo = tipo.value === 'TODOS' ? '' : ` Sólo con las constancias de «${etiquetaTipo(tipo.value)}».`
+  confirmacion.texto = ('estado' in sel
     ? sel.estado === 'PENDIENTE' ? `Se enviará el correo a ${nf(r?.PENDIENTE ?? 0)} persona(s) que aún no lo reciben.` : `Se reintentará el envío a ${nf(r?.ERROR ?? 0)} persona(s) con error.`
-    : p ? `Se enviará el correo con sus constancias a ${p.nombre} (${p.correo}).` : `Se enviará el correo a ${sel.correos.length} persona(s) seleccionada(s).`
+    : p ? `Se enviará el correo con sus constancias a ${p.nombre} (${p.correo}).` : `Se enviará el correo a ${sel.correos.length} persona(s) seleccionada(s).`) + solo
   confirmacion.abierto = true
 }
 async function encolar() {
   if (!confirmacion.sel) return
   ocupado.value = 'encolar'
   try {
-    const r = await api<{ encolados: number }>('/api/jornadas/constancias/enviar', { method: 'POST', body: confirmacion.sel })
+    const r = await api<{ encolados: number }>('/api/jornadas/constancias/enviar', { method: 'POST', body: { ...confirmacion.sel, tipo: tipo.value } })
     toast.add({ title: `${nf(r.encolados)} en cola de envío`, description: d.value?.envioActivo ? undefined : 'Saldrán cuando se active el envío en el servidor.', color: 'success' })
     confirmacion.abierto = false
     seleccion.value = []
@@ -349,7 +377,7 @@ const vista = reactive({ abierto: false, cargando: false, asunto: '', html: '' }
 async function abrirVista(p: DestinatarioDto) {
   Object.assign(vista, { abierto: true, cargando: true, asunto: '', html: '' })
   try {
-    const r = await api<{ asunto: string, html: string }>('/api/jornadas/constancias/vista-previa', { query: { correo: p.correo } })
+    const r = await api<{ asunto: string, html: string }>('/api/jornadas/constancias/vista-previa', { query: { correo: p.correo, tipo: tipo.value } })
     Object.assign(vista, r)
   }
   catch (e) {
@@ -372,7 +400,7 @@ async function enviarPrueba() {
   ocupado.value = 'prueba'
   prueba.error = ''
   try {
-    await api('/api/jornadas/constancias/prueba', { method: 'POST', body: { correo: prueba.persona.correo, para: prueba.para } })
+    await api('/api/jornadas/constancias/prueba', { method: 'POST', body: { correo: prueba.persona.correo, para: prueba.para, tipo: tipo.value } })
     localStorage.setItem(CLAVE_PRUEBA, prueba.para)
     toast.add({ title: `Prueba enviada a ${prueba.para}`, color: 'success' })
     prueba.abierto = false

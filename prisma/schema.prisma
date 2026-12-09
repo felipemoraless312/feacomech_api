@@ -1152,8 +1152,10 @@ model EnvioConstancia {
   intentos      Int                   @default(0)
   /// Respuesta del servidor de correo cuando falla.
   error         String?
-  /// Folios incluidos en el último correo enviado.
+  /// Folios que ya salieron por correo (se acumulan entre envíos por tipo).
   folios        String[]              @default([])
+  /// Tipo de constancia del envío en cola (p. ej. EVALUADOR); null = todas las de la persona.
+  tipo          String?
   enviadoEn     DateTime?
   encoladoEn    DateTime?
   actualizadoEn DateTime              @updatedAt
