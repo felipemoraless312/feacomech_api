@@ -5,7 +5,10 @@
 // - Cartel: una constancia por autor, todas al correo del cartel; el panel de envío agrupa por
 //   correo, así que cada cartel sale en un solo correo con las constancias de sus autores.
 // - Evaluador: una constancia por persona, a su propio correo.
-// Folios fijos por el orden de esta lista (JCC-26-NNNN carteles, JEV-26-NNNN evaluadores).
+// - Presentador (9 dic 2026): una constancia por cartel, a nombre de todos sus autores (separados
+//   por comas), al correo del cartel; más las presentadoras que no están en la relación.
+// Folios fijos por el orden de esta lista (JCC-26-NNNN carteles, JEV-26-NNNN evaluadores,
+// JPC-26-NNNN presentadores).
 // Idempotente: sólo crea los folios que faltan; nunca modifica los existentes (así se respetan
 // las correcciones de nombre hechas en el panel). Para agregar más, súmelos al final de la lista.
 import 'dotenv/config'
@@ -38,10 +41,19 @@ const { carteles: CARTELES_2026, evaluadores: EVALUADORES_2026 } = JSON.parse(re
 
 const folio = (prefijo: string, n: number) => `${prefijo}-26-${String(n).padStart(4, '0')}`
 
+/** Presentadoras de cartel fuera de la relación. Sin correo aún: no aparece en el panel de envío hasta tenerlo. */
+const PRESENTADORES_EXTRA: { nombre: string, correo: string | null }[] = [
+  { nombre: 'Karla Ayerim López Pérez', correo: null },
+]
+
 const filas = [
   ...CARTELES_2026.flatMap(c => c.autores.map(nombre => ({ tipo: 'CARTEL' as const, nombre, correo: c.correo, detalle: c.titulo })))
     .map((f, i) => ({ ...f, folio: folio('JCC', i + 1) })),
   ...EVALUADORES_2026.map((e, i) => ({ tipo: 'EVALUADOR' as const, nombre: e.nombre, correo: e.correo, detalle: null, folio: folio('JEV', i + 1) })),
+  ...[
+    ...CARTELES_2026.map(c => ({ nombre: c.autores.join(', '), correo: c.correo as string | null, detalle: c.titulo as string | null })),
+    ...PRESENTADORES_EXTRA.map(p => ({ ...p, detalle: null })),
+  ].map((p, i) => ({ tipo: 'PRESENTADOR' as const, ...p, folio: folio('JPC', i + 1) })),
 ]
 
 async function main() {
@@ -55,7 +67,7 @@ async function main() {
       data: nuevas.map(f => ({ eventoSlug: J.slug, folio: f.folio, codigo: codigo(), tipo: f.tipo, nombre: f.nombre, correo: f.correo, detalle: f.detalle, emitidaEn: EMISION })),
     })
   }
-  console.log(`  Constancias de carteles y evaluadores: ${nuevas.length} nueva(s), ${existentes.size} ya cargada(s).`)
+  console.log(`  Constancias de carteles, presentadores y evaluadores: ${nuevas.length} nueva(s), ${existentes.size} ya cargada(s).`)
 }
 
 main()

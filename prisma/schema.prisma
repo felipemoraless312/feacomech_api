@@ -1132,6 +1132,7 @@ enum TipoParticipacion {
   COORDINADOR
   ORGANIZADOR
   EVALUADOR
+  PRESENTADOR
 }
 
 enum EstadoEnvioConstancia {

@@ -1,7 +1,7 @@
 // Textos de las constancias de las Jornadas 2026, según el tipo de participación.
 // La redacción sigue el diseño oficial (CONSTANCIAS.ai): sólo cambia el párrafo bajo el nombre.
 
-export type TipoParticipacion = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR' | 'ORGANIZADOR' | 'EVALUADOR'
+export type TipoParticipacion = 'ASISTENTE' | 'PONENTE' | 'TALLER' | 'CARTEL' | 'COORDINADOR' | 'ORGANIZADOR' | 'EVALUADOR' | 'PRESENTADOR'
 
 /** Renglones del evento, tal como se cortan en el diseño. */
 const E = ['JORNADAS MÉDICAS FEACOMECH &', 'SIMPOSIO DE DERMATOLOGÍA 2026,', 'realizado el 26, 27 y 28 de noviembre del 2026 en', 'Tuxtla Gutiérrez, Chiapas.']
@@ -52,7 +52,17 @@ export const PARTICIPACION: Record<TipoParticipacion, { documento: string, etiqu
     icono: 'i-lucide-clipboard-check',
     renglones: () => ['por haber participado en la evaluación de Carteles Científicos', `durante las ${E1}`, ...RESTO],
   },
+  // Una por cartel: el nombre lleva a todos sus autores, separados por comas.
+  PRESENTADOR: {
+    documento: 'Constancia',
+    etiqueta: 'Presentación de cartel',
+    icono: 'i-lucide-presentation',
+    renglones: () => ['por haber participado como presentador de Carteles Científicos', `durante las ${E1}`, ...RESTO],
+  },
 }
+
+/** Los nombres de una constancia con varias personas (presentadores de un cartel). */
+export const nombresConstancia = (nombre: string) => nombre.split(/\s*,\s*/).filter(Boolean)
 
 /**
  * QR del IESCH que trae el diseño oficial en algunas constancias (curso con aval académico).

@@ -36,7 +36,10 @@
 
         <!-- Nombre, sobre la línea negra del diseño (x 141.6–650.4 pt, y 332.5 pt) -->
         <div class="absolute flex items-end justify-center text-center" style="left: 141.6pt; width: 508.8pt; top: 284pt; height: 46pt">
-          <h1 class="nombre leading-[1.02]" :style="{ fontSize: `${tamanoNombre}pt` }">{{ c.nombre }}</h1>
+          <!-- Varios nombres (presentadores de un cartel): sólo se parte el renglón entre nombres. -->
+          <h1 class="nombre leading-[1.02]" :style="{ fontSize: `${tamanoNombre}pt` }">
+            <template v-for="(n, i) in nombres" :key="i"><span class="whitespace-nowrap">{{ n }}{{ i < nombres.length - 1 ? ',' : '' }}</span>{{ ' ' }}</template>
+          </h1>
         </div>
 
         <!-- Párrafo según el tipo de participación (y 347–429 pt en el diseño) -->
@@ -78,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import { PARTICIPACION, type TipoParticipacion } from '#shared/constancias-jornadas'
+import { nombresConstancia, PARTICIPACION, type TipoParticipacion } from '#shared/constancias-jornadas'
 import { DESARROLLADOR } from '#shared/desarrollo'
 
 definePageMeta({ layout: 'impresion' })
@@ -95,9 +98,11 @@ const texto = computed(() => PARTICIPACION[c.value!.tipo])
 useSeoMeta({ title: () => `${texto.value.documento} · ${c.value?.nombre ?? ''}`, robots: 'noindex' })
 
 // El nombre ocupa una línea sobre la línea negra; los nombres largos se reducen (o pasan a dos líneas).
+// Los de varias personas (hasta ~5 autores de un cartel) bajan más para caber en 2–3 renglones.
+const nombres = computed(() => c.value!.tipo === 'PRESENTADOR' ? nombresConstancia(c.value!.nombre) : [c.value!.nombre])
 const tamanoNombre = computed(() => {
   const n = c.value?.nombre.length ?? 0
-  return n <= 28 ? 26 : n <= 36 ? 22 : n <= 46 ? 18 : 16
+  return n <= 28 ? 26 : n <= 36 ? 22 : n <= 46 ? 18 : n <= 60 ? 16 : n <= 90 ? 14 : n <= 130 ? 12.5 : 11
 })
 
 // Los títulos de cartel muy largos ocupan varios renglones: se reduce la letra para que el

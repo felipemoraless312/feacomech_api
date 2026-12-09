@@ -16,7 +16,7 @@ export const ESTADO_ENVIO: Record<EstadoEnvio, { etiqueta: string, color: 'neutr
 export const PAUSA_ENTRE_CORREOS_MS = 6_000
 
 /** Filtro por tipo de constancia: con uno elegido, la lista y los correos llevan sólo ese tipo. */
-export const TIPOS_ENVIO = ['TODOS', 'ASISTENTE', 'TALLER', 'PONENTE', 'CARTEL', 'EVALUADOR', 'COORDINADOR', 'ORGANIZADOR'] as const
+export const TIPOS_ENVIO = ['TODOS', 'ASISTENTE', 'TALLER', 'PONENTE', 'CARTEL', 'PRESENTADOR', 'EVALUADOR', 'COORDINADOR', 'ORGANIZADOR'] as const
 export type TipoEnvio = (typeof TIPOS_ENVIO)[number]
 const tipo = z.enum(TIPOS_ENVIO).default('TODOS')
 
@@ -41,7 +41,7 @@ export const pruebaSchema = z.object({ correo, para: correo, tipo })
 
 export const vistaPreviaSchema = z.object({ correo, tipo })
 
-export const nombreConstancia = z.string().trim().min(3, 'Escriba el nombre completo').max(120)
+export const nombreConstancia = z.string().trim().min(3, 'Escriba el nombre completo').max(300)
 
 /** Corrección de nombres: cada constancia tiene el suyo (registro de asistencia o participación). */
 export const editarNombresSchema = z.object({
