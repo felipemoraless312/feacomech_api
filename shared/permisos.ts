@@ -42,6 +42,7 @@ export const CATALOGO_PERMISOS = {
   // Profesionales y afiliaciones
   'profesional.ver': { grupo: 'Profesionales', descripcion: 'Consultar perfiles profesionales completos', alcances: TO },
   'profesional.validar': { grupo: 'Profesionales', descripcion: 'Validar cédulas y datos profesionales', alcances: T },
+  'registro.revisar': { grupo: 'Profesionales', descripcion: 'Registro de médicos: con alcance de organización, el colegio da el visto bueno a sus integrantes; con alcance total, la Federación aprueba y publica', alcances: TO },
   'afiliacion.solicitar': { grupo: 'Afiliaciones', descripcion: 'Solicitar altas y bajas de integrantes', alcances: TO },
   'afiliacion.validar': { grupo: 'Afiliaciones', descripcion: 'Aprobar o rechazar solicitudes de afiliación', alcances: T },
 
@@ -125,9 +126,17 @@ export const ROLES_INICIALES = [
   { clave: 'REPRESENTANTE_COLEGIO', nombre: 'Representante de colegio', descripcion: 'Administra la información de su colegio.' },
   { clave: 'REPRESENTANTE_ASOCIACION', nombre: 'Representante de asociación', descripcion: 'Administra la información de su asociación.' },
   { clave: 'MEDICO_AFILIADO', nombre: 'Médico afiliado', descripcion: 'Profesional afiliado con acceso a la comunidad.' },
+  { clave: 'PRESIDENTE_COLEGIO', nombre: 'Presidencia de colegio', descripcion: 'Da el visto bueno al registro de los médicos de su colegio. Por ahora sólo ve esa gestión.' },
+  { clave: 'REVISION_REGISTROS', nombre: 'Presidencia (registro de médicos)', descripcion: 'Aprueba el registro de los médicos que ya filtró su colegio. Por ahora sólo ve esa gestión.' },
 ] as const
 
 export type ClaveRolInicial = (typeof ROLES_INICIALES)[number]['clave']
+
+/**
+ * Roles de acceso limitado: quien sólo tiene éstos ve únicamente el registro de médicos (y su
+ * contraseña). Al asignarle cualquier otro rol, recupera la plataforma completa.
+ */
+export const ROLES_SOLO_REGISTRO: readonly string[] = ['PRESIDENTE_COLEGIO', 'REVISION_REGISTROS']
 
 /** Rol que siempre conserva todos los permisos y no se puede quitar al último usuario que lo tenga. */
 export const ROL_SUPERADMIN = 'SUPERADMIN'
@@ -177,6 +186,8 @@ export const PERMISOS_INICIALES: Record<ClaveRolInicial, PermisosEfectivos> = {
   // Lo propio de cualquier usuario autenticado (su perfil, su credencial, inscribirse a
   // eventos, documentos para integrantes) no requiere permiso: lo decide cada servicio.
   MEDICO_AFILIADO: { 'comunidad.participar': 'TOTAL' },
+  PRESIDENTE_COLEGIO: { 'registro.revisar': 'ORGANIZACION' },
+  REVISION_REGISTROS: { 'registro.revisar': 'TOTAL' },
 }
 
 /** Quita las entradas sin alcance (las que un rol inicial "resta" a otro). */

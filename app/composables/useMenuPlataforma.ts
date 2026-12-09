@@ -52,7 +52,7 @@ const ADMINISTRACION: Seccion[] = [
     icon: 'i-lucide-users',
     destinos: [
       { label: 'Profesionales', icon: 'i-lucide-stethoscope', permiso: 'profesional.ver', to: '/plataforma/profesionales', descripcion: 'Padrón y validación de cédulas' },
-      { label: 'Registro en el directorio médico', icon: 'i-lucide-map-pinned', permiso: 'profesional.validar', to: '/plataforma/directorio-solicitudes', descripcion: 'Médicos que llenaron el formulario público: revisar y publicar' },
+      { label: 'Registro de médicos', icon: 'i-lucide-map-pinned', permiso: 'registro.revisar', to: '/plataforma/directorio-solicitudes', descripcion: 'Médicos que llenaron el formulario público: visto bueno del colegio y aprobación' },
       { label: 'Solicitudes de afiliación', icon: 'i-lucide-file-check-2', algunPermiso: ['afiliacion.solicitar', 'afiliacion.validar', 'organizacion.administrar'], to: '/plataforma/afiliaciones', descripcion: 'Altas, bajas y cambios por aprobar' },
       { label: 'Usuarios y accesos', icon: 'i-lucide-user-cog', permiso: 'usuario.ver', to: '/plataforma/usuarios', descripcion: 'Cuentas, roles e invitaciones' },
     ],
@@ -110,9 +110,15 @@ const ADMINISTRACION: Seccion[] = [
   },
 ]
 
+// Acceso limitado (presidencias): sólo el registro de médicos y la seguridad de su cuenta.
+const MENU_SOLO_REGISTRO: Destino[][] = [
+  [{ label: 'Registro de médicos', icon: 'i-lucide-map-pinned', to: '/plataforma/directorio-solicitudes', descripcion: 'Revisar a los médicos que se registraron' }],
+  [{ label: 'Seguridad', icon: 'i-lucide-shield-check', to: '/plataforma/cuenta/seguridad', descripcion: 'Contraseña y sesiones abiertas' }],
+]
+
 /** Menú, buscador y accesos de la plataforma, filtrados por los permisos del usuario. */
 export function useMenuPlataforma() {
-  const { puede, tieneRol } = usePermisos()
+  const { puede, tieneRol, soloRegistro } = usePermisos()
   const { noLeidas } = useNotificaciones()
   const route = useRoute()
 
@@ -135,6 +141,7 @@ export function useMenuPlataforma() {
   }
 
   const menu = computed<NavigationMenuItem[][]>(() => {
+    if (soloRegistro.value) return MENU_SOLO_REGISTRO.map(g => g.map(aItem))
     const admin: NavigationMenuItem[] = secciones.value.map(s =>
       // Una sección con un solo destino no se pliega: es un enlace directo.
       s.destinos.length === 1
@@ -156,7 +163,7 @@ export function useMenuPlataforma() {
 
   /** Todos los destinos visibles, para el buscador (Ctrl + K). */
   const busqueda = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => {
-    const items = (lista: Destino[]) => lista.filter(visible).map(d => ({
+    const items = (lista: Destino[]) => lista.filter(visible).filter(d => !soloRegistro.value || MENU_SOLO_REGISTRO.flat().some(m => m.to === d.to)).map(d => ({
       label: d.label,
       suffix: d.descripcion,
       icon: d.icon,

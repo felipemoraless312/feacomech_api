@@ -1,5 +1,8 @@
 // Registro público en el directorio médico. Un médico llena /medicos/registro (sin cuenta); la
-// solicitud queda PENDIENTE hasta que la Federación la revisa. Al aprobarla se crea (o completa,
+// solicitud queda PENDIENTE hasta que la presidencia de su colegio le da el visto bueno
+// (VALIDADA_COLEGIO); si no eligió colegio, pasa directo a la Federación. Quien revisa lo
+// decide el permiso registro.revisar: con alcance ORGANIZACION, el colegio; con alcance TOTAL,
+// la Federación, que da la aprobación final. Al aprobarla se crea (o completa,
 // si el correo ya tenía cuenta) su usuario con perfil validado y consultorios. Si pidió aparecer
 // en el directorio, su ficha se publica en /medicos sólo con los domicilios que eligió; si no,
 // queda como registro en el padrón. RFC, CURP y certificaciones se quedan en la solicitud.
@@ -10,13 +13,15 @@ import type { Prisma } from '../generated/prisma/client'
 import type { EstadoSolicitudDirectorio } from '../generated/prisma/enums'
 import type { RegistroDirectorioDatos } from '../../shared/schemas/registro-directorio'
 import { MAX_BYTES_FOTO_REGISTRO, nombreRegimen } from '../../shared/schemas/registro-directorio'
-import type { solicitudesDirectorioQuery } from '../../shared/schemas/registro-directorio-admin'
+import type { solicitudesDirectorioQuery, VistaSolicitudDirectorio } from '../../shared/schemas/registro-directorio-admin'
 import { COLEGIOS_AFILIADOS } from '../../shared/colegios'
 import { prisma, type Tx } from '../utils/prisma'
 import { auditar, type ContextoAuditoria } from '../utils/auditoria'
 import { guardarArchivo, IMAGENES } from '../utils/almacen'
 import { hashContrasena } from '../utils/contrasenas'
 import { asegurarSlug } from './directorio-medico'
+import { notificar } from './notificaciones'
+import { incluye, usuariosConPermisoTotal, type Ambito } from './permisos'
 
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
@@ -55,25 +60,31 @@ async function validarCatalogos(d: RegistroDirectorioDatos) {
 }
 
 /**
- * Guarda la solicitud. Si el mismo correo ya tiene una pendiente, la reemplaza (así corregir un
- * dato es volver a enviar el formulario, sin duplicar).
+ * Guarda la solicitud. Si el mismo correo ya tiene una en revisión, la reemplaza (así corregir un
+ * dato es volver a enviar el formulario, sin duplicar) y vuelve a empezar por su colegio.
  */
 export async function enviarSolicitud(d: RegistroDirectorioDatos, foto: Buffer | null, ip: string | null) {
   await validarCatalogos(d)
   const { aceptaAviso: _a, autorizaPublicar: _p, sitioWeb: _s, ...datos } = d
+  // El colegio se elige del catálogo fijo; su organización la crea el seed de datos reales.
+  const organizacion = d.colegio ? await prisma.organizacion.findUnique({ where: { slug: d.colegio }, select: { id: true } }) : null
   const columnas = {
     nombre: d.nombre, apellidoPaterno: d.apellidoPaterno, apellidoMaterno: d.apellidoMaterno,
     correo: d.correo, telefono: d.celular, cedula: d.cedula, datos: datos as unknown as Prisma.InputJsonValue, ip,
+    organizacionId: organizacion?.id ?? null,
   }
   return prisma.$transaction(async (tx) => {
     const archivo = foto
       ? await guardarArchivo(tx, { datos: foto, nombreOriginal: 'foto-directorio.jpg', permitidos: IMAGENES, maxBytes: MAX_BYTES_FOTO_REGISTRO, visibilidad: 'RESTRINGIDO', subidoPorId: null })
       : null
-    const previa = await tx.solicitudDirectorio.findFirst({ where: { correo: d.correo, estado: 'PENDIENTE' }, select: { id: true, fotoId: true } })
+    const previa = await tx.solicitudDirectorio.findFirst({ where: { correo: d.correo, estado: { in: EN_REVISION } }, select: { id: true, fotoId: true } })
     if (previa) {
       await tx.solicitudDirectorio.update({
         where: { id: previa.id },
-        data: { ...columnas, creadoEn: new Date(), ...(archivo ? { fotoId: archivo.id } : {}) },
+        data: {
+          ...columnas, creadoEn: new Date(), estado: 'PENDIENTE', colegioRevisadaEn: null, colegioRevisadaPorId: null,
+          ...(archivo ? { fotoId: archivo.id } : {}),
+        },
       })
       return { id: previa.id, actualizada: true }
     }
@@ -82,11 +93,40 @@ export async function enviarSolicitud(d: RegistroDirectorioDatos, foto: Buffer |
   })
 }
 
-// -- Revisión (Federación) ------------------------------------------------------------------
+// -- Revisión (colegio y Federación) ----------------------------------------------------------
 
-export async function listarSolicitudes(q: z.output<typeof solicitudesDirectorioQuery>) {
+const EN_REVISION: EstadoSolicitudDirectorio[] = ['PENDIENTE', 'VALIDADA_COLEGIO']
+
+/** Lo que le toca resolver a cada quien: al colegio, las pendientes; a la Federación, las ya filtradas. */
+function porRevisar(ambito: Ambito): Prisma.SolicitudDirectorioWhereInput {
+  return ambito.todas
+    ? { OR: [{ estado: 'VALIDADA_COLEGIO' }, { estado: 'PENDIENTE', organizacionId: null }] }
+    : { estado: 'PENDIENTE' }
+}
+
+function filtroVista(vista: VistaSolicitudDirectorio, ambito: Ambito): Prisma.SolicitudDirectorioWhereInput {
+  switch (vista) {
+    case 'POR_REVISAR': return porRevisar(ambito)
+    // Colegio: ya enviadas a la Federación. Federación: siguen esperando a su colegio.
+    case 'EN_ESPERA': return ambito.todas ? { estado: 'PENDIENTE', organizacionId: { not: null } } : { estado: 'VALIDADA_COLEGIO' }
+    case 'APROBADA': return { estado: 'APROBADA' }
+    case 'RECHAZADA': return { estado: 'RECHAZADA' }
+    case 'TODAS': return {}
+  }
+}
+
+/** Un colegio sólo ve las solicitudes de los médicos que lo eligieron. */
+const delAmbito = (ambito: Ambito): Prisma.SolicitudDirectorioWhereInput =>
+  ambito.todas ? {} : { organizacionId: { in: ambito.ids } }
+
+function exigirAmbito(ambito: Ambito, organizacionId: string | null) {
+  if (ambito.todas || (organizacionId && incluye(ambito, organizacionId))) return
+  throw createError({ statusCode: 404, message: 'Solicitud no encontrada' })
+}
+
+export async function listarSolicitudes(q: z.output<typeof solicitudesDirectorioQuery>, ambito: Ambito) {
   const where: Prisma.SolicitudDirectorioWhereInput = {
-    ...(q.estado ? { estado: q.estado as EstadoSolicitudDirectorio } : {}),
+    AND: [delAmbito(ambito), filtroVista(q.vista, ambito)],
     ...(q.q
       ? { OR: [
           { nombre: { contains: q.q, mode: 'insensitive' } },
@@ -104,16 +144,29 @@ export async function listarSolicitudes(q: z.output<typeof solicitudesDirectorio
       orderBy: [{ creadoEn: 'desc' }],
       skip: (q.pagina - 1) * q.porPagina,
       take: q.porPagina,
-      select: { id: true, estado: true, nombre: true, apellidoPaterno: true, apellidoMaterno: true, correo: true, telefono: true, cedula: true, fotoId: true, creadoEn: true, datos: true },
+      select: {
+        id: true, estado: true, nombre: true, apellidoPaterno: true, apellidoMaterno: true, correo: true, telefono: true, cedula: true, fotoId: true, creadoEn: true, datos: true,
+        organizacion: { select: { nombre: true, siglas: true } },
+      },
     }),
-    prisma.solicitudDirectorio.count({ where: { estado: 'PENDIENTE' } }),
+    prisma.solicitudDirectorio.count({ where: { AND: [delAmbito(ambito), porRevisar(ambito)] } }),
   ])
   const esp = await nombresEspecialidad(filas.map(f => (f.datos as unknown as RegistroDirectorioDatos).especialidadId))
+  // Colegios de quien revisa (para el encabezado de la bandeja de una presidencia de colegio).
+  const colegios = ambito.todas
+    ? null
+    : (await prisma.organizacion.findMany({ where: { id: { in: ambito.ids } }, select: { nombre: true }, orderBy: { nombre: 'asc' } })).map(o => o.nombre)
   return {
     total, pagina: q.pagina, porPagina: q.porPagina, pendientes,
-    datos: filas.map(({ datos, ...f }) => {
+    federacion: ambito.todas, colegios,
+    datos: filas.map(({ datos, organizacion, ...f }) => {
       const d = datos as unknown as RegistroDirectorioDatos
-      return { ...f, titulo: d.titulo, apareceDirectorio: apareceEn(d), especialidad: (d.especialidadId && esp.get(d.especialidadId)) || d.especialidadOtra || null, consultorios: d.consultorios.length }
+      return {
+        ...f, titulo: d.titulo, apareceDirectorio: apareceEn(d),
+        especialidad: (d.especialidadId && esp.get(d.especialidadId)) || d.especialidadOtra || null,
+        consultorios: d.consultorios.length,
+        colegio: organizacion ? organizacion.siglas || organizacion.nombre : null,
+      }
     }),
   }
 }
@@ -144,12 +197,19 @@ async function nombresEspecialidad(ids: (string | null | undefined)[]) {
   return new Map(filas.map(f => [f.id, f.nombre]))
 }
 
-export async function detalleSolicitud(id: string) {
+const nombrePersona = (u: { nombre: string, apellidoPaterno: string } | null) => u ? `${u.nombre} ${u.apellidoPaterno}` : null
+
+export async function detalleSolicitud(id: string, ambito: Ambito) {
   const s = await prisma.solicitudDirectorio.findUnique({
     where: { id },
-    include: { revisadaPor: { select: { nombre: true, apellidoPaterno: true } } },
+    include: {
+      revisadaPor: { select: { nombre: true, apellidoPaterno: true } },
+      colegioRevisadaPor: { select: { nombre: true, apellidoPaterno: true } },
+      organizacion: { select: { nombre: true } },
+    },
   })
   if (!s) throw createError({ statusCode: 404, message: 'Solicitud no encontrada' })
+  exigirAmbito(ambito, s.organizacionId)
   const d = s.datos as unknown as RegistroDirectorioDatos
   const esp = await nombresEspecialidad([d.especialidadId, d.subespecialidadId])
   const munIds = [...new Set([...d.consultorios.map(c => c.municipioId), d.municipioTrabajoId].filter((x): x is string => !!x))]
@@ -158,12 +218,22 @@ export async function detalleSolicitud(id: string) {
   const cuenta = await prisma.usuario.findUnique({ where: { email: s.correo }, select: { id: true, perfil: { select: { slug: true, estadoValidacion: true } } } })
   return {
     id: s.id, estado: s.estado, creadoEn: s.creadoEn, revisadaEn: s.revisadaEn, motivoRechazo: s.motivoRechazo, fotoId: s.fotoId,
-    revisadaPor: s.revisadaPor ? `${s.revisadaPor.nombre} ${s.revisadaPor.apellidoPaterno}` : null,
+    revisadaPor: nombrePersona(s.revisadaPor),
+    colegioRevisadaEn: s.colegioRevisadaEn,
+    colegioRevisadaPor: nombrePersona(s.colegioRevisadaPor),
     ...d,
     correo: s.correo,
     especialidad: (d.especialidadId && esp.get(d.especialidadId)) || d.especialidadOtra || null,
     subespecialidad: (d.subespecialidadId && esp.get(d.subespecialidadId)) || null,
-    colegioNombre: COLEGIOS_AFILIADOS.find(c => c.slug === d.colegio)?.nombre ?? null,
+    colegioNombre: s.organizacion?.nombre ?? COLEGIOS_AFILIADOS.find(c => c.slug === d.colegio)?.nombre ?? null,
+    /** Qué puede hacer quien la está viendo. */
+    acciones: {
+      vistoBueno: !ambito.todas && s.estado === 'PENDIENTE',
+      aprobar: ambito.todas && EN_REVISION.includes(s.estado),
+      rechazar: ambito.todas ? EN_REVISION.includes(s.estado) : s.estado === 'PENDIENTE',
+      /** La Federación la aprobaría sin el visto bueno de su colegio. */
+      sinColegio: ambito.todas && s.estado === 'PENDIENTE' && !!s.organizacionId,
+    },
     municipioTrabajo: d.municipioTrabajoId ? municipios.get(d.municipioTrabajoId) ?? null : null,
     regimenNombre: nombreRegimen(d.regimenFiscal),
     consultorios: d.consultorios.map((c, i) => ({ ...c, municipio: municipios.get(c.municipioId) ?? null, publico: apareceEn(d) && (d.consultoriosPublicos ?? [i]).includes(i) })),
@@ -174,8 +244,9 @@ export async function detalleSolicitud(id: string) {
 export type DetalleSolicitudDto = Awaited<ReturnType<typeof detalleSolicitud>>
 
 /** Foto de una solicitud (RESTRINGIDA): sólo para quien revisa. */
-export async function fotoSolicitud(id: string) {
-  const s = await prisma.solicitudDirectorio.findUnique({ where: { id }, select: { foto: { select: { ruta: true, mime: true } } } })
+export async function fotoSolicitud(id: string, ambito: Ambito) {
+  const s = await prisma.solicitudDirectorio.findUnique({ where: { id }, select: { organizacionId: true, foto: { select: { ruta: true, mime: true } } } })
+  if (s) exigirAmbito(ambito, s.organizacionId)
   if (!s?.foto) throw createError({ statusCode: 404, message: 'Sin foto' })
   return s.foto
 }
@@ -186,11 +257,37 @@ async function especialidadPorNombre(tx: Tx, nombre: string) {
     ?? await tx.especialidad.create({ data: { nombre: nombre.trim() } })
 }
 
-export async function aprobarSolicitud(id: string, ctx: ContextoAuditoria & { usuarioId: string }) {
+/**
+ * Visto bueno del colegio: la presidencia confirma que el médico es integrante y la solicitud
+ * pasa a la Federación (a quien se avisa).
+ */
+export async function vistoBuenoColegio(id: string, ambito: Ambito, ctx: ContextoAuditoria & { usuarioId: string }) {
+  await prisma.$transaction(async (tx) => {
+    const s = await tx.solicitudDirectorio.findUnique({ where: { id }, select: { estado: true, organizacionId: true, nombre: true, apellidoPaterno: true, organizacion: { select: { nombre: true } } } })
+    if (!s) throw createError({ statusCode: 404, message: 'Solicitud no encontrada' })
+    if (ambito.todas) throw createError({ statusCode: 400, message: 'El visto bueno lo da la presidencia del colegio; la Federación aprueba directamente' })
+    exigirAmbito(ambito, s.organizacionId)
+    if (s.estado !== 'PENDIENTE') throw createError({ statusCode: 409, message: 'La solicitud ya fue revisada' })
+    await tx.solicitudDirectorio.update({ where: { id }, data: { estado: 'VALIDADA_COLEGIO', colegioRevisadaEn: new Date(), colegioRevisadaPorId: ctx.usuarioId } })
+    await auditar(tx, ctx, { accion: 'VALIDAR', entidad: 'SolicitudDirectorio.colegio', entidadId: id })
+    for (const u of await usuariosConPermisoTotal(tx, 'registro.revisar')) {
+      await notificar(tx, u.id, {
+        tipo: 'AFILIACION',
+        titulo: `Registro listo para aprobar: ${s.nombre} ${s.apellidoPaterno}`,
+        cuerpo: `${s.organizacion?.nombre ?? 'Su colegio'} dio el visto bueno.`,
+        enlace: '/plataforma/directorio-solicitudes',
+      })
+    }
+  })
+}
+
+/** Aprobación final (Federación). Puede aprobar aunque el colegio aún no la haya revisado. */
+export async function aprobarSolicitud(id: string, ambito: Ambito, ctx: ContextoAuditoria & { usuarioId: string }) {
+  if (!ambito.todas) throw createError({ statusCode: 403, message: 'La aprobación final la da la Federación' })
   return prisma.$transaction(async (tx) => {
     const s = await tx.solicitudDirectorio.findUnique({ where: { id } })
     if (!s) throw createError({ statusCode: 404, message: 'Solicitud no encontrada' })
-    if (s.estado !== 'PENDIENTE') throw createError({ statusCode: 409, message: 'La solicitud ya fue revisada' })
+    if (!EN_REVISION.includes(s.estado)) throw createError({ statusCode: 409, message: 'La solicitud ya fue revisada' })
     const d = s.datos as unknown as RegistroDirectorioDatos
     const ahora = new Date()
 
@@ -259,6 +356,20 @@ export async function aprobarSolicitud(id: string, ctx: ContextoAuditoria & { us
     }
     await asegurarSlug(tx, u.id)
 
+    // Queda como integrante de su colegio (membresía activa), si no lo era ya.
+    if (s.organizacionId) {
+      const abierta = await tx.membresia.findFirst({ where: { usuarioId: u.id, organizacionId: s.organizacionId, estado: { in: ['SOLICITADA', 'ACTIVA'] } } })
+      const alta = { estado: 'ACTIVA' as const, desde: ahora, resueltaPorId: ctx.usuarioId, resueltaEn: ahora }
+      if (!abierta) {
+        await tx.membresia.create({
+          data: { usuarioId: u.id, organizacionId: s.organizacionId, ...alta, solicitadaPorId: s.colegioRevisadaPorId, comentario: 'Registro de médicos (formulario público)' },
+        })
+      }
+      else if (abierta.estado === 'SOLICITADA') {
+        await tx.membresia.update({ where: { id: abierta.id }, data: alta })
+      }
+    }
+
     await tx.solicitudDirectorio.update({ where: { id }, data: { estado: 'APROBADA', revisadaEn: ahora, revisadaPorId: ctx.usuarioId, usuarioId: u.id } })
     await auditar(tx, ctx, { accion: 'VALIDAR', entidad: 'SolicitudDirectorio', entidadId: id, despues: { usuarioId: u.id, correo: s.correo } })
     const perfil = await tx.perfilProfesional.findUniqueOrThrow({ where: { usuarioId: u.id }, select: { slug: true } })
@@ -266,11 +377,13 @@ export async function aprobarSolicitud(id: string, ctx: ContextoAuditoria & { us
   })
 }
 
-export async function rechazarSolicitud(id: string, motivo: string, ctx: ContextoAuditoria & { usuarioId: string }) {
+/** El colegio rechaza las suyas pendientes; la Federación, cualquiera en revisión. */
+export async function rechazarSolicitud(id: string, motivo: string, ambito: Ambito, ctx: ContextoAuditoria & { usuarioId: string }) {
   await prisma.$transaction(async (tx) => {
-    const s = await tx.solicitudDirectorio.findUnique({ where: { id }, select: { estado: true } })
+    const s = await tx.solicitudDirectorio.findUnique({ where: { id }, select: { estado: true, organizacionId: true } })
     if (!s) throw createError({ statusCode: 404, message: 'Solicitud no encontrada' })
-    if (s.estado !== 'PENDIENTE') throw createError({ statusCode: 409, message: 'La solicitud ya fue revisada' })
+    exigirAmbito(ambito, s.organizacionId)
+    if (!(ambito.todas ? EN_REVISION.includes(s.estado) : s.estado === 'PENDIENTE')) throw createError({ statusCode: 409, message: 'La solicitud ya fue revisada' })
     await tx.solicitudDirectorio.update({ where: { id }, data: { estado: 'RECHAZADA', revisadaEn: new Date(), revisadaPorId: ctx.usuarioId, motivoRechazo: motivo } })
     await auditar(tx, ctx, { accion: 'RECHAZAR', entidad: 'SolicitudDirectorio', entidadId: id, motivo })
   })

@@ -244,6 +244,7 @@ model Usuario {
   archivosSubidos   Archivo[]
   solicitudesDirectorio  SolicitudDirectorio[] @relation("SolicitudDirectorioDelUsuario")
   solicitudesRevisadas   SolicitudDirectorio[] @relation("SolicitudDirectorioRevisadaPor")
+  solicitudesVistoBueno  SolicitudDirectorio[] @relation("SolicitudDirectorioVistoBueno")
 
   membresias              Membresia[]              @relation("MembresiaDelUsuario")
   membresiasSolicitadas   Membresia[]              @relation("MembresiaSolicitadaPor")
@@ -575,6 +576,7 @@ model Organizacion {
   eventos           Evento[]
   grupo             Grupo?
   documentos        Documento[]
+  solicitudesDirectorio SolicitudDirectorio[]
 
   @@index([tipo, estadoAfiliacion])
 }
@@ -1335,13 +1337,17 @@ model ComentarioMuro {
 // -----------------------------------------------------------------------------
 
 enum EstadoSolicitudDirectorio {
+  /// Espera el visto bueno de la presidencia de su colegio (o a la Federación, si no eligió colegio).
   PENDIENTE
+  /// El colegio dio el visto bueno: espera la aprobación de la Federación.
+  VALIDADA_COLEGIO
   APROBADA
   RECHAZADA
 }
 
-/// Datos que un médico envía desde /medicos/registro (enlace público, sin cuenta). La
-/// Federación los revisa; al aprobar se crea (o completa) su cuenta y su ficha del directorio.
+/// Datos que un médico envía desde /medicos/registro (enlace público, sin cuenta). Primero la
+/// presidencia de su colegio da el visto bueno; después la Federación aprueba: entonces se crea
+/// (o completa) su cuenta y su ficha del directorio.
 /// Los datos fiscales sólo viven aquí: nunca se publican.
 model SolicitudDirectorio {
   id              String                    @id @default(uuid(7)) @db.Uuid
@@ -1364,10 +1370,17 @@ model SolicitudDirectorio {
   motivoRechazo   String?
   /// Cuenta creada o completada al aprobar.
   usuarioId       String?                   @db.Uuid
+  /// Colegio que eligió el médico: su presidencia da el primer visto bueno.
+  organizacionId       String?              @db.Uuid
+  colegioRevisadaEn    DateTime?
+  colegioRevisadaPorId String?              @db.Uuid
   foto            Archivo?                  @relation(fields: [fotoId], references: [id])
   revisadaPor     Usuario?                  @relation("SolicitudDirectorioRevisadaPor", fields: [revisadaPorId], references: [id])
   usuario         Usuario?                  @relation("SolicitudDirectorioDelUsuario", fields: [usuarioId], references: [id])
+  colegioRevisadaPor Usuario?               @relation("SolicitudDirectorioVistoBueno", fields: [colegioRevisadaPorId], references: [id])
+  organizacion    Organizacion?             @relation(fields: [organizacionId], references: [id], onDelete: SetNull)
 
   @@index([estado, creadoEn])
+  @@index([organizacionId, estado])
   @@index([correo])
 }

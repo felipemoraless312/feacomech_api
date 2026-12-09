@@ -26,6 +26,7 @@
     "db:datos-reales": "tsx prisma/seed/feacomech-real.ts",
     "db:jornadas-carteles": "tsx prisma/seed/jornadas-carteles-evaluadores.ts",
     "db:directorio-real": "tsx prisma/seed/directorio-real.ts",
+    "db:cuentas-presidencias": "tsx prisma/seed/cuentas-presidencias.ts",
     "db:studio": "prisma studio",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",

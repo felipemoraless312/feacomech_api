@@ -1,4 +1,4 @@
-import type { Alcance, Permiso, PermisosEfectivos } from '#shared/permisos'
+import { ROLES_SOLO_REGISTRO, type Alcance, type Permiso, type PermisosEfectivos } from '#shared/permisos'
 
 export interface AccesoSesion {
   roles: { clave: string, nombre: string, organizacion: { id: string, nombre: string } | null }[]
@@ -36,6 +36,8 @@ export function usePermisos() {
     puedeEn,
     /** ¿Tiene el rol con alcance global (no sólo en una organización)? */
     tieneRol: (clave: string) => !!acceso.value?.roles.some(r => r.clave === clave && !r.organizacion),
+    /** Sólo tiene roles de acceso limitado (presidencias): ve únicamente el registro de médicos. */
+    soloRegistro: computed(() => !!acceso.value?.roles.length && acceso.value.roles.every(r => ROLES_SOLO_REGISTRO.includes(r.clave))),
     alcance: (permiso: Permiso): Alcance | null => acceso.value?.permisos[permiso] ?? null,
   }
 }

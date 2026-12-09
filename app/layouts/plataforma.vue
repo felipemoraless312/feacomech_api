@@ -57,7 +57,7 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 
 const { user, clear } = useUserSession()
-const { acceso, limpiar } = usePermisos()
+const { acceso, limpiar, soloRegistro } = usePermisos()
 const { menu, busqueda } = useMenuPlataforma()
 useSondeoNotificaciones()
 
@@ -75,8 +75,12 @@ const menuUsuario = computed<DropdownMenuItem[][]>(() => [
     description: acceso.value?.roles.map(r => r.nombre).join(', ') || user.value?.email,
   }],
   [
-    { label: 'Mi perfil', icon: 'i-lucide-id-card', to: '/plataforma/cuenta/perfil' },
-    { label: 'Mi ficha médica', icon: 'i-lucide-stethoscope', to: '/plataforma/cuenta/ficha' },
+    ...(soloRegistro.value
+      ? []
+      : [
+          { label: 'Mi perfil', icon: 'i-lucide-id-card', to: '/plataforma/cuenta/perfil' },
+          { label: 'Mi ficha médica', icon: 'i-lucide-stethoscope', to: '/plataforma/cuenta/ficha' },
+        ]),
     { label: 'Seguridad', icon: 'i-lucide-shield-check', to: '/plataforma/cuenta/seguridad' },
     { label: 'Portal público', icon: 'i-lucide-globe', to: '/', target: '_blank' },
   ],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buscarMedicos, fichaMedico } from '../../server/services/directorio-medico'
-import { aprobarSolicitud, detalleSolicitud, enviarSolicitud, listarSolicitudes, rechazarSolicitud } from '../../server/services/registro-directorio'
+import { aprobarSolicitud, detalleSolicitud, enviarSolicitud, listarSolicitudes, rechazarSolicitud, vistoBuenoColegio } from '../../server/services/registro-directorio'
+import type { Ambito } from '../../server/services/permisos'
 import { prisma } from '../../server/utils/prisma'
 import { buscarMedicosQuery } from '../../shared/schemas/directorio-medico'
 import { registroDirectorioSchema } from '../../shared/schemas/registro-directorio'
@@ -30,7 +31,9 @@ function datos(municipioId: string, extra: Record<string, unknown> = {}) {
   })
 }
 
-const pendientes = (q: string) => listarSolicitudes(solicitudesDirectorioQuery.parse({ estado: 'PENDIENTE', q }))
+/** Federación (alcance total). */
+const FED: Ambito = { todas: true }
+const pendientes = (q: string) => listarSolicitudes(solicitudesDirectorioQuery.parse({ vista: 'TODAS', q }), FED)
 
 describe('registro en el directorio médico', () => {
   it('valida y normaliza el formulario', () => {
@@ -73,10 +76,10 @@ describe('registro en el directorio médico', () => {
     const d = datos(m.id)
     const { id } = await enviarSolicitud(d, null, '127.0.0.1')
 
-    const det = await detalleSolicitud(id)
+    const det = await detalleSolicitud(id, FED)
     expect(det).toMatchObject({ especialidad: d.especialidadOtra, cuentaExistente: null, curp: 'PERM900101MCSNRR09', apareceDirectorio: true })
 
-    const r = await aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })
+    const r = await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
     expect(r.slug).toBeTruthy()
     const u = await prisma.usuario.findUniqueOrThrow({ where: { email: d.correo }, include: { perfil: true } })
     expect(u.perfil).toMatchObject({ cedulaProfesional: '12345678', estadoValidacion: 'VALIDADO', publicarDirectorio: true })
@@ -92,7 +95,7 @@ describe('registro en el directorio médico', () => {
     expect(texto).not.toContain('9611234567')
     expect(texto).not.toContain('PERM900101MCSNRR09')
 
-    await expect(aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })).rejects.toMatchObject({ statusCode: 409 })
+    await expect(aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })).rejects.toMatchObject({ statusCode: 409 })
   })
 
   it('al aprobar con un correo que ya tiene cuenta, completa su perfil sin crear otra', async () => {
@@ -101,8 +104,8 @@ describe('registro en el directorio médico', () => {
     const existente = await crearUsuarioPrueba()
     const d = datos(m.id, { correo: existente.email })
     const { id } = await enviarSolicitud(d, null, null)
-    expect((await detalleSolicitud(id)).cuentaExistente).not.toBeNull()
-    const r = await aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })
+    expect((await detalleSolicitud(id, FED)).cuentaExistente).not.toBeNull()
+    const r = await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
     expect(r.usuarioId).toBe(existente.id)
     expect(await prisma.usuario.count({ where: { email: existente.email } })).toBe(1)
   })
@@ -119,7 +122,7 @@ describe('registro en el directorio médico', () => {
       institucion: 'Hospital de Prueba', municipioTrabajoId: m.id, direccionTrabajo: 'Blvd. Central 100', mostrarInstitucion: true,
     })
     const { id } = await enviarSolicitud(d, null, null)
-    const r = await aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })
+    const r = await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
     const f = await fichaMedico(r.slug!)
     expect(f.consultorios.map(c => c.direccion).sort()).toEqual(['Blvd. Central 100', 'Calle Dos 2'])
   })
@@ -130,7 +133,7 @@ describe('registro en el directorio médico', () => {
     const d = datos(m.id, { apareceDirectorio: false, colegio: null, consultoriosPublicos: [], autorizaPublicar: false })
     const { id } = await enviarSolicitud(d, null, null)
     expect((await pendientes(d.correo)).datos[0]).toMatchObject({ apareceDirectorio: false })
-    await aprobarSolicitud(id, { ...ctxPrueba, usuarioId: revisor.id })
+    await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
     const u = await prisma.usuario.findUniqueOrThrow({ where: { email: d.correo }, include: { perfil: true } })
     expect(u.perfil).toMatchObject({ cedulaProfesional: '12345678', estadoValidacion: 'VALIDADO', publicarDirectorio: false, directorioAprobadoEn: null })
     const busqueda = await buscarMedicos(buscarMedicosQuery.parse({ q: d.apellidoPaterno }))
@@ -142,8 +145,57 @@ describe('registro en el directorio médico', () => {
     const revisor = await crearUsuarioPrueba()
     const d = datos(m.id)
     const { id } = await enviarSolicitud(d, null, null)
-    await rechazarSolicitud(id, 'Cédula no encontrada en la SEP', { ...ctxPrueba, usuarioId: revisor.id })
-    expect(await detalleSolicitud(id)).toMatchObject({ estado: 'RECHAZADA', motivoRechazo: 'Cédula no encontrada en la SEP' })
+    await rechazarSolicitud(id, 'Cédula no encontrada en la SEP', FED, { ...ctxPrueba, usuarioId: revisor.id })
+    expect(await detalleSolicitud(id, FED)).toMatchObject({ estado: 'RECHAZADA', motivoRechazo: 'Cédula no encontrada en la SEP' })
     expect(await prisma.usuario.findUnique({ where: { email: d.correo } })).toBeNull()
+  })
+
+  it('el colegio da el visto bueno a sus integrantes y la Federación aprueba', async () => {
+    const c = COLEGIOS_AFILIADOS[0]!
+    const org = await prisma.organizacion.upsert({ where: { slug: c.slug }, update: {}, create: { slug: c.slug, nombre: c.nombre, tipo: c.tipo } })
+    const otro = await prisma.organizacion.create({ data: { slug: `colegio-${unico()}`, nombre: `Otro colegio ${unico()}`, tipo: 'COLEGIO' } })
+    const colegio: Ambito = { todas: false, ids: [org.id] }
+    const ajeno: Ambito = { todas: false, ids: [otro.id] }
+    const presidente = await crearUsuarioPrueba()
+    const federacion = await crearUsuarioPrueba()
+    const m = await municipio()
+    const d = datos(m.id)
+    const { id } = await enviarSolicitud(d, null, null)
+    const vista = (v: string, a: Ambito) => listarSolicitudes(solicitudesDirectorioQuery.parse({ vista: v, q: d.correo }), a)
+
+    // Primero la ve su colegio; la Federación la ve «en revisión del colegio» y otro colegio no la ve.
+    expect((await vista('POR_REVISAR', colegio)).datos.map(x => x.id)).toEqual([id])
+    expect((await vista('POR_REVISAR', FED)).datos).toHaveLength(0)
+    expect((await vista('EN_ESPERA', FED)).datos.map(x => x.id)).toEqual([id])
+    expect((await vista('TODAS', ajeno)).datos).toHaveLength(0)
+    await expect(detalleSolicitud(id, ajeno)).rejects.toMatchObject({ statusCode: 404 })
+    expect((await detalleSolicitud(id, colegio)).acciones).toMatchObject({ vistoBueno: true, aprobar: false, rechazar: true })
+
+    // El colegio no puede dar la aprobación final ni otro colegio el visto bueno.
+    await expect(aprobarSolicitud(id, colegio, { ...ctxPrueba, usuarioId: presidente.id })).rejects.toMatchObject({ statusCode: 403 })
+    await expect(vistoBuenoColegio(id, ajeno, { ...ctxPrueba, usuarioId: presidente.id })).rejects.toMatchObject({ statusCode: 404 })
+
+    await vistoBuenoColegio(id, colegio, { ...ctxPrueba, usuarioId: presidente.id })
+    expect((await vista('EN_ESPERA', colegio)).datos.map(x => x.id)).toEqual([id])
+    expect((await vista('POR_REVISAR', FED)).datos.map(x => x.id)).toEqual([id])
+    await expect(rechazarSolicitud(id, 'Ya no', colegio, { ...ctxPrueba, usuarioId: presidente.id })).rejects.toMatchObject({ statusCode: 409 })
+
+    // Al aprobar queda como integrante activo de su colegio.
+    const r = await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: federacion.id })
+    const membresia = await prisma.membresia.findFirstOrThrow({ where: { usuarioId: r.usuarioId, organizacionId: org.id } })
+    expect(membresia).toMatchObject({ estado: 'ACTIVA', solicitadaPorId: presidente.id, resueltaPorId: federacion.id })
+    expect(await detalleSolicitud(id, colegio)).toMatchObject({ estado: 'APROBADA', colegioRevisadaPor: expect.any(String) })
+  })
+
+  it('volver a enviar el formulario regresa la solicitud a su colegio', async () => {
+    const c = COLEGIOS_AFILIADOS[0]!
+    const org = await prisma.organizacion.upsert({ where: { slug: c.slug }, update: {}, create: { slug: c.slug, nombre: c.nombre, tipo: c.tipo } })
+    const presidente = await crearUsuarioPrueba()
+    const m = await municipio()
+    const d = datos(m.id)
+    const { id } = await enviarSolicitud(d, null, null)
+    await vistoBuenoColegio(id, { todas: false, ids: [org.id] }, { ...ctxPrueba, usuarioId: presidente.id })
+    expect(await enviarSolicitud({ ...d, cedula: '7654321' }, null, null)).toEqual({ id, actualizada: true })
+    expect(await detalleSolicitud(id, FED)).toMatchObject({ estado: 'PENDIENTE', colegioRevisadaEn: null, cedula: '7654321' })
   })
 })
