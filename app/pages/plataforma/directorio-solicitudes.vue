@@ -140,6 +140,12 @@
           <p v-if="d.semblanza" class="whitespace-pre-line rounded-2xl bg-muted p-4 text-sm leading-relaxed text-highlighted">
             {{ d.semblanza }}
           </p>
+          <a v-if="d.apareceDirectorio && d.paginaWeb" :href="d.paginaWeb" target="_blank" rel="noopener nofollow" class="flex items-center gap-2 rounded-2xl p-4 text-sm ring-1 ring-default hover:bg-elevated/60">
+            <UIcon name="i-lucide-globe" class="size-4 shrink-0 text-primary" />
+            <span class="text-muted">Sitio web:</span>
+            <span class="truncate font-medium text-primary">{{ d.paginaWeb }}</span>
+            <UIcon name="i-lucide-arrow-up-right" class="ml-auto size-4 shrink-0 text-muted" />
+          </a>
 
           <AlertaError :mensaje="error" />
           <div v-if="d.acciones.rechazar || d.acciones.aprobar || d.acciones.vistoBueno" class="flex flex-wrap justify-end gap-2 border-t border-default pt-4">

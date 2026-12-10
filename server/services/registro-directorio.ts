@@ -329,6 +329,8 @@ export async function aprobarSolicitud(id: string, ambito: Ambito, ctx: Contexto
           mostrarInstitucion: d.mostrarInstitucion,
           semblanza: d.semblanza,
           servicios: d.servicios.length ? d.servicios.join('\n') : null,
+          // Solicitudes anteriores no traen sitio web: no se borra el que ya tuviera.
+          ...(d.paginaWeb ? { sitioWeb: d.paginaWeb } : {}),
           publicarDirectorio: true,
           consentimientoEn: s.creadoEn,
           directorioAprobadoEn: ahora,

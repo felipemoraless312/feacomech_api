@@ -9,6 +9,11 @@ const enChiapas = (lat: number, lng: number) => lat >= CHIAPAS.sur && lat <= CHI
 const coordenada = z.number().finite().optional().nullable().transform(v => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : null))
 export const MAX_SERVICIOS = 20
 
+/** Sitio web propio del médico o de su clínica (opcional). */
+export const sitioWebSchema = z.string().trim().max(300).optional().nullable()
+  .transform(v => (v ? v : null))
+  .refine(v => !v || /^https:\/\/[^\s/]+\.[^\s]+$/i.test(v), 'Escriba la dirección completa, iniciando con https://')
+
 /** Consultorio que el médico publica en su ficha del directorio médico. */
 export const consultorioSchema = z.object({
   nombre: opcional(120),
@@ -41,10 +46,7 @@ export const fichaMedicaSchema = z.object({
     })
     .refine(v => !v || v.split('\n').length <= MAX_SERVICIOS, `Máximo ${MAX_SERVICIOS} servicios`)
     .refine(v => !v || v.split('\n').every(s => s.length <= 80), 'Cada servicio con un máximo de 80 caracteres'),
-  /** Sitio web propio del médico o de su clínica. */
-  sitioWeb: z.string().trim().max(300).optional().nullable()
-    .transform(v => (v ? v : null))
-    .refine(v => !v || /^https:\/\/[^\s/]+\.[^\s]+$/i.test(v), 'Escriba la dirección completa, iniciando con https://'),
+  sitioWeb: sitioWebSchema,
   consultorios: z.array(consultorioSchema).max(MAX_CONSULTORIOS, `Máximo ${MAX_CONSULTORIOS} consultorios`).default([]),
 })
 export type FichaMedicaInput = z.input<typeof fichaMedicaSchema>

@@ -471,6 +471,10 @@
                 <UFormField label="Preséntese con sus pacientes" hint="Opcional" :error="errores.semblanza" :help="`${form.semblanza.length} / 1500`">
                   <UTextarea v-model="form.semblanza" :rows="4" autoresize placeholder="Ej.: Médico internista con 15 años de experiencia. Atiendo a adultos con diabetes, hipertensión y enfermedades del corazón." class="w-full" />
                 </UFormField>
+
+                <UFormField label="¿Tiene sitio web?" hint="Opcional" :error="errores.paginaWeb" help="Su página o la de su clínica. Aparecerá como enlace destacado en su ficha.">
+                  <UInput v-model="form.paginaWeb" type="url" inputmode="url" autocomplete="url" size="lg" icon="i-lucide-globe" placeholder="https://www.miclinica.com" class="w-full" @blur="completarWeb" />
+                </UFormField>
               </div>
 
               <!-- 7. Revisar y enviar -->
@@ -651,7 +655,7 @@ const form = reactive({
   institucion: '', cargo: '', municipioTrabajoId: '', direccionTrabajo: '', coloniaTrabajo: '', codigoPostalTrabajo: '',
   consultorios: [] as ConsultorioForm[],
   apareceDirectorio: null as boolean | null, mostrarInstitucion: false, consultoriosPublicos: [] as number[],
-  colegio: '', servicios: [] as string[], semblanza: '',
+  colegio: '', servicios: [] as string[], semblanza: '', paginaWeb: '',
   autorizaPublicar: false, aceptaAviso: false, sitioWeb: '',
 })
 
@@ -698,6 +702,11 @@ const curpValida = computed(() => CURP.test(limpiarCurp(form.curp)))
 // -- Servicios -----------------------------------------------------------------------------
 const nuevoServicio = ref('')
 const sugerencias = computed(() => sugerenciasServicios(nombreEspecialidad.value))
+/** Quien escribe «www.clinica.com» no tiene que saber de https://. */
+function completarWeb() {
+  const v = form.paginaWeb.trim()
+  form.paginaWeb = v && !/^https?:\/\//i.test(v) ? `https://${v}` : v.replace(/^http:\/\//i, 'https://')
+}
 const propios = computed(() => form.servicios.filter(s => !sugerencias.value.includes(s)))
 function alternarServicio(s: string) {
   const i = form.servicios.indexOf(s)
@@ -845,6 +854,7 @@ function datos() {
     consultoriosPublicos: aparece ? form.consultoriosPublicos.filter(i => i < consultorios.length) : [],
     colegio: aparece ? form.colegio || null : null,
     servicios: aparece ? form.servicios : [], semblanza: aparece ? form.semblanza : null,
+    paginaWeb: aparece ? form.paginaWeb || null : null,
     aceptaAviso: form.aceptaAviso, autorizaPublicar: aparece && form.autorizaPublicar, sitioWeb: form.sitioWeb || undefined,
   }
 }
@@ -855,7 +865,7 @@ const CAMPOS: Record<IdPaso, string[]> = {
   contacto: ['correo', 'celular', 'whatsapp'],
   trabajo: ['institucion', 'cargo', 'municipioTrabajoId', 'direccionTrabajo', 'coloniaTrabajo', 'codigoPostalTrabajo', 'consultorios'],
   directorio: ['apareceDirectorio', 'mostrarInstitucion', 'consultoriosPublicos'],
-  ficha: ['colegio', 'servicios', 'semblanza'],
+  ficha: ['colegio', 'servicios', 'semblanza', 'paginaWeb'],
   enviar: ['aceptaAviso', 'autorizaPublicar'],
 }
 

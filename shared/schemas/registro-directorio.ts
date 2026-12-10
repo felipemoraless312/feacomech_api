@@ -2,7 +2,7 @@
 // un enlace, sin cuenta. La Federación revisa la solicitud y, al aprobarla, se publica su ficha.
 import { z } from 'zod'
 import { opcional, requerido, telefono } from './comunes'
-import { consultorioSchema, MAX_CONSULTORIOS, MAX_SERVICIOS } from './directorio-medico'
+import { consultorioSchema, MAX_CONSULTORIOS, MAX_SERVICIOS, sitioWebSchema } from './directorio-medico'
 
 /** Foto de la ficha: el navegador la recorta a un JPEG cuadrado antes de subirla. */
 export const MAX_BYTES_FOTO_REGISTRO = 2 * 1024 * 1024
@@ -102,6 +102,8 @@ export const registroDirectorioBase = z.object({
     .max(MAX_SERVICIOS, `Máximo ${MAX_SERVICIOS} servicios`).default([])
     .transform(l => [...new Set(l.map(s => s.replace(/^[-•·*]\s*/, '')).filter(Boolean))]),
   semblanza: opcional(1500),
+  /** Sitio web propio o de su clínica (en su ficha). No confundir con «sitioWeb», la trampa para robots. */
+  paginaWeb: sitioWebSchema,
   /** Solicitudes anteriores: régimen y C.P. fiscal ya no se piden, pero se conservan si vienen. */
   regimenFiscal: z.string().optional().nullable().transform(v => (v ? v : null))
     .refine(v => !v || REGIMENES_FISCALES.some(r => r.clave === v), 'Régimen no válido'),
