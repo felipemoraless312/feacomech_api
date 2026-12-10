@@ -366,6 +366,8 @@ model PerfilProfesional {
   semblanza          String?
   /// Servicios y padecimientos que atiende, uno por renglón.
   servicios          String?
+  /// Sitio web propio del médico o de su clínica (https://…), enlazado desde su ficha pública.
+  sitioWeb           String?
   /// Alta en el directorio médico aprobada por la Federación (formulario público de registro):
   /// con esto la ficha se publica aunque el médico aún no tenga membresía en un colegio.
   directorioAprobadoEn DateTime?

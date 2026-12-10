@@ -41,6 +41,10 @@ export const fichaMedicaSchema = z.object({
     })
     .refine(v => !v || v.split('\n').length <= MAX_SERVICIOS, `Máximo ${MAX_SERVICIOS} servicios`)
     .refine(v => !v || v.split('\n').every(s => s.length <= 80), 'Cada servicio con un máximo de 80 caracteres'),
+  /** Sitio web propio del médico o de su clínica. */
+  sitioWeb: z.string().trim().max(300).optional().nullable()
+    .transform(v => (v ? v : null))
+    .refine(v => !v || /^https:\/\/[^\s/]+\.[^\s]+$/i.test(v), 'Escriba la dirección completa, iniciando con https://'),
   consultorios: z.array(consultorioSchema).max(MAX_CONSULTORIOS, `Máximo ${MAX_CONSULTORIOS} consultorios`).default([]),
 })
 export type FichaMedicaInput = z.input<typeof fichaMedicaSchema>

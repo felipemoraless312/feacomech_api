@@ -129,6 +129,20 @@
             Validación: {{ fechaCorta(m.validadoEn) }}
           </p>
         </div>
+        <a v-if="m.sitioWeb" :href="m.sitioWeb" target="_blank" rel="noopener" class="group flex items-center gap-3 rounded-2xl p-5 ring-1 ring-default transition hover:bg-elevated/60 hover:ring-primary/40">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <UIcon name="i-lucide-globe" class="size-5" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs uppercase tracking-wide text-dimmed">
+              Sitio web
+            </p>
+            <p class="truncate font-medium text-highlighted group-hover:text-primary">
+              {{ dominioDe(m.sitioWeb) }}
+            </p>
+          </div>
+          <UIcon name="i-lucide-arrow-up-right" class="size-4 shrink-0 text-muted group-hover:text-primary" />
+        </a>
         <div v-if="m.institucion" class="flex items-start gap-3 rounded-2xl p-5 ring-1 ring-default">
           <UIcon name="i-lucide-hospital" class="mt-0.5 size-5 shrink-0 text-muted" />
           <div>
@@ -167,6 +181,7 @@ const mapaDe = (c: Consultorio) =>
 const puntos = computed(() => (m.value?.consultorios ?? []).flatMap(c => (c.latitud !== null && c.longitud !== null
   ? [{ id: c.id, lat: c.latitud, lng: c.longitud, slug: m.value!.slug, medico: c.nombre || m.value!.nombre, especialidad: null, nombre: null, direccion: c.direccion, municipio: c.municipio.nombre, fotoId: m.value!.fotoId, nombreMedico: m.value!.nombre }]
   : [])))
+const dominioDe = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')
 const MENSAJE = 'Hola, vi su ficha en el directorio médico de la FEACOMECH y quisiera solicitar una cita.'
 
 const contactoPrincipal = computed(() => m.value?.consultorios.find(c => c.whatsapp || c.telefono) ?? null)
@@ -194,6 +209,7 @@ useHead(() => {
         'name': x.nombre,
         'medicalSpecialty': x.especialidad?.nombre,
         'description': x.semblanza ?? undefined,
+        'url': x.sitioWeb ?? undefined,
         'telephone': x.consultorios.find(c => c.telefono)?.telefono ?? undefined,
         'geo': x.consultorios.find(c => c.latitud !== null) ? { '@type': 'GeoCoordinates', 'latitude': x.consultorios.find(c => c.latitud !== null)!.latitud, 'longitude': x.consultorios.find(c => c.latitud !== null)!.longitud } : undefined,
         'address': x.consultorios.map(c => ({

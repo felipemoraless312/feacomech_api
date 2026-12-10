@@ -172,7 +172,7 @@ export async function fichaMedico(slug: string) {
       nombre: true, apellidoPaterno: true, apellidoMaterno: true, profesion: true,
       perfil: {
         select: {
-          slug: true, fotoId: true, semblanza: true, servicios: true, validadoEn: true, actualizadoEn: true,
+          slug: true, fotoId: true, semblanza: true, servicios: true, sitioWeb: true, validadoEn: true, actualizadoEn: true,
           mostrarInstitucion: true, institucionTrabajo: true, cedulaEspecialidad: true,
           especialidad: { select: { id: true, nombre: true } }, subespecialidad: { select: { nombre: true } },
           municipio: { select: { nombre: true } },
@@ -198,6 +198,7 @@ export async function fichaMedico(slug: string) {
     municipio: p.municipio?.nombre ?? null,
     semblanza: p.semblanza,
     servicios: p.servicios?.split('\n') ?? [],
+    sitioWeb: p.sitioWeb,
     consultorios: p.consultorios,
     colegios: u.membresias.map(m => ({ nombre: m.organizacion.nombre, siglas: m.organizacion.siglas, slug: m.organizacion.slug })),
     actualizadoEn: p.actualizadoEn,
@@ -248,7 +249,7 @@ export async function obtenerMiFicha(usuarioId: string) {
   const p = await prisma.perfilProfesional.findUnique({
     where: { usuarioId },
     select: {
-      slug: true, semblanza: true, servicios: true, publicarDirectorio: true, estadoValidacion: true, directorioAprobadoEn: true,
+      slug: true, semblanza: true, servicios: true, sitioWeb: true, publicarDirectorio: true, estadoValidacion: true, directorioAprobadoEn: true,
       consultorios: { orderBy: { orden: 'asc' }, select: { ...SELECT_CONSULTORIO, municipioId: true } },
     },
   })
@@ -258,6 +259,7 @@ export async function obtenerMiFicha(usuarioId: string) {
     slug: p?.slug ?? null,
     semblanza: p?.semblanza ?? null,
     servicios: p?.servicios ?? null,
+    sitioWeb: p?.sitioWeb ?? null,
     consultorios: p?.consultorios ?? [],
     /** Qué falta para que la ficha se vea en el directorio público. */
     requisitos: {
@@ -277,12 +279,12 @@ export async function guardarMiFicha(usuarioId: string, d: FichaMedicaDatos, ctx
     }
     const antes = await tx.perfilProfesional.findUnique({
       where: { usuarioId },
-      select: { semblanza: true, servicios: true, consultorios: { orderBy: { orden: 'asc' }, select: SELECT_CONSULTORIO } },
+      select: { semblanza: true, servicios: true, sitioWeb: true, consultorios: { orderBy: { orden: 'asc' }, select: SELECT_CONSULTORIO } },
     })
     await tx.perfilProfesional.upsert({
       where: { usuarioId },
-      create: { usuarioId, semblanza: d.semblanza, servicios: d.servicios },
-      update: { semblanza: d.semblanza, servicios: d.servicios },
+      create: { usuarioId, semblanza: d.semblanza, servicios: d.servicios, sitioWeb: d.sitioWeb },
+      update: { semblanza: d.semblanza, servicios: d.servicios, sitioWeb: d.sitioWeb },
     })
     await tx.consultorio.deleteMany({ where: { usuarioId } })
     if (d.consultorios.length) {

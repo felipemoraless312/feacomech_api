@@ -51,6 +51,9 @@
             <UFormField label="Servicios y padecimientos que atiende" name="servicios" :help="`Uno por renglón (máximo ${MAX_SERVICIOS}). Los pacientes también encuentran su ficha buscando estos términos.`">
               <UTextarea v-model="estado.servicios" :rows="5" autoresize :maxrows="14" class="w-full" placeholder="Control del niño sano&#10;Vacunación&#10;Asma infantil" />
             </UFormField>
+            <UFormField label="Sitio web" name="sitioWeb" help="Opcional. Página propia o de su clínica; aparecerá como enlace en su ficha.">
+              <UInput v-model="estado.sitioWeb" type="url" inputmode="url" icon="i-lucide-globe" class="w-full" placeholder="https://www.miclinica.com" />
+            </UFormField>
           </div>
         </GrupoDatos>
 
@@ -155,7 +158,7 @@ const { data: ficha } = await useAsyncData('mi-ficha', () => api<MiFichaDto>('/a
 const { data: municipios } = await useAsyncData('municipios', () => api<{ id: string, nombre: string, region: { nombre: string } }[]>('/api/catalogos/municipios'), { default: () => [] })
 const opcionesMunicipio = computed(() => municipios.value.map(m => ({ label: m.nombre, description: m.region.nombre, value: m.id })))
 
-const estado = reactive<{ semblanza: string, servicios: string, consultorios: ConsultorioForm[] }>({ semblanza: '', servicios: '', consultorios: [] })
+const estado = reactive<{ semblanza: string, servicios: string, sitioWeb: string, consultorios: ConsultorioForm[] }>({ semblanza: '', servicios: '', sitioWeb: '', consultorios: [] })
 // Claves estables para la lista (al quitar o reordenar no se mezclan los campos).
 const claves = ref<number[]>([])
 let siguiente = 0
@@ -163,6 +166,7 @@ let siguiente = 0
 function cargar(f: MiFichaDto) {
   estado.semblanza = f.semblanza ?? ''
   estado.servicios = f.servicios ?? ''
+  estado.sitioWeb = f.sitioWeb ?? ''
   estado.consultorios = f.consultorios.map(c => ({
     nombre: c.nombre ?? '', direccion: c.direccion, colonia: c.colonia ?? '', codigoPostal: c.codigoPostal ?? '', municipioId: c.municipioId,
     telefono: c.telefono ?? '', whatsapp: c.whatsapp ?? '', horario: c.horario ?? '', mapaUrl: c.mapaUrl ?? '',
