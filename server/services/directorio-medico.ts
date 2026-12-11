@@ -103,7 +103,7 @@ export async function buscarMedicos(q: z.output<typeof buscarMedicosQuery>) {
       nombre: true, apellidoPaterno: true, apellidoMaterno: true, profesion: true,
       perfil: {
         select: {
-          slug: true, fotoId: true, servicios: true,
+          slug: true, fotoId: true, servicios: true, sitioWeb: true,
           especialidad: { select: { nombre: true } }, subespecialidad: { select: { nombre: true } },
           municipio: { select: { nombre: true } },
           consultorios: {
@@ -138,6 +138,7 @@ export async function buscarMedicos(q: z.output<typeof buscarMedicosQuery>) {
       municipios: municipios.length ? municipios : (p.municipio ? [p.municipio.nombre] : []),
       servicios: (p.servicios?.split('\n') ?? []).slice(0, 4),
       consultorios: consultorios.length,
+      sitioWeb: p.sitioWeb,
       /** Consultorio más cercano al paciente (si compartió su ubicación y el consultorio tiene la suya). */
       cercano: cercano ? { nombre: cercano.nombre, direccion: cercano.direccion, municipio: cercano.municipio.nombre, distanciaKm: Math.round(cercano.distanciaKm! * 10) / 10 } : null,
       telefono: contacto?.telefono ?? null,

@@ -11,7 +11,7 @@
     <!-- Pantallas anchas: banda morada (como en el inicio) con el título y la búsqueda en una fila -->
     <section class="relative isolate hidden overflow-hidden bg-marca-700 text-white lg:block dark:bg-marca-800">
       <div class="trama-calles pointer-events-none absolute inset-0 -z-10 [--trama-foco:85%_40%]" aria-hidden="true" />
-      <UContainer class="py-10">
+      <UContainer class="py-7">
         <nav class="flex items-center gap-1.5 text-[13px] text-white/70" aria-label="Ruta">
           <NuxtLink to="/" class="transition-colors hover:text-white">
             Inicio
@@ -19,13 +19,15 @@
           <UIcon name="i-lucide-chevron-right" class="size-3.5" />
           <span class="font-medium text-white">Directorio médico</span>
         </nav>
-        <h1 class="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-tight text-balance xl:text-5xl">
-          Encuentre a su médico cerca de usted
-        </h1>
-        <p class="mt-3 max-w-2xl text-lg leading-relaxed text-white/80">
-          Comparta su ubicación o toque el mapa, elija la especialidad y vea quién atiende más cerca.
-        </p>
-        <form class="mt-7 grid grid-cols-[minmax(0,1fr)_15rem_13rem_auto] gap-2 rounded-2xl bg-default p-2 text-default shadow-[0_18px_40px_-16px_rgb(20_8_40/0.6)]" role="search" @submit.prevent>
+        <div class="mt-3 flex items-end justify-between gap-8">
+          <h1 class="font-display text-4xl font-bold leading-[1.05] tracking-tight text-balance">
+            Encuentre a su médico cerca de usted
+          </h1>
+          <p class="max-w-md pb-1 text-right text-[15px] leading-snug text-white/75">
+            Comparta su ubicación o toque el mapa, elija la especialidad y vea quién atiende más cerca.
+          </p>
+        </div>
+        <form class="mt-5 grid grid-cols-[minmax(0,1fr)_15rem_13rem_auto] gap-2 rounded-2xl bg-default p-2 text-default shadow-[0_18px_40px_-16px_rgb(20_8_40/0.6)]" role="search" @submit.prevent>
           <UInput v-model="busqueda" icon="i-lucide-search" size="xl" variant="soft" placeholder="Nombre del médico o especialidad" aria-label="Buscar por nombre o especialidad" class="w-full" />
           <USelectMenu v-model="especialidad" :items="opcionesEspecialidad" value-key="value" size="xl" variant="soft" icon="i-lucide-stethoscope" :search-input="{ placeholder: 'Buscar especialidad…' }" aria-label="Especialidad" class="w-full" />
           <USelectMenu v-model="municipio" :items="opcionesMunicipio" value-key="value" size="xl" variant="soft" icon="i-lucide-map-pin" :search-input="{ placeholder: 'Buscar municipio…' }" aria-label="Municipio" class="w-full" />
@@ -90,16 +92,17 @@
         <UButton v-if="hayFiltros" label="Quitar filtros" icon="i-lucide-x" color="neutral" variant="ghost" size="xs" @click="limpiar" />
       </div>
 
-      <div ref="zona" class="grid grid-cols-1 scroll-mt-[calc(var(--ui-header-height)+7rem)] gap-4 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
+      <div ref="zona" class="grid grid-cols-1 scroll-mt-[calc(var(--ui-header-height)+7rem)] gap-4 lg:grid-cols-[minmax(0,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:gap-5">
         <!-- Lista -->
         <div :class="vista === 'mapa' ? 'hidden lg:block' : ''" class="lg:h-[calc(100vh-9rem)] lg:min-h-[32rem] lg:overflow-y-auto lg:pr-1">
           <!-- Invitación a usar la ubicación (pantallas anchas; en el celular es el primer filtro) -->
-          <button v-if="!yo" type="button" class="mb-3 hidden w-full items-center gap-3 rounded-2xl bg-info/10 p-4 text-left ring-1 ring-info/20 transition-colors hover:bg-info/15 lg:flex" @click="usarMiUbicacion">
-            <UIcon name="i-lucide-map-pinned" class="size-5 shrink-0 text-info" />
+          <button v-if="!yo" type="button" class="group mb-3 hidden w-full items-center gap-3 rounded-xl border-l-[3px] border-acento-500 bg-marca-50 px-4 py-3 text-left transition-colors hover:bg-marca-100 lg:flex dark:bg-white/5 dark:hover:bg-white/10" @click="usarMiUbicacion">
+            <UIcon name="i-lucide-locate-fixed" class="size-5 shrink-0 text-marca-700 dark:text-marca-300" />
             <span class="min-w-0 flex-1 text-sm">
               <span class="block font-semibold text-highlighted">¿Quién atiende cerca de usted?</span>
               <span class="block text-toned">Use su ubicación o toque el mapa en su zona. No se guarda.</span>
             </span>
+            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-marca-500 transition-transform group-hover:translate-x-0.5" />
           </button>
 
           <EstadoVacio
@@ -133,6 +136,9 @@
                   <span v-if="m.cercano" class="shrink-0 font-semibold text-info">{{ textoDistancia(m.cercano.distanciaKm) }} ·</span>
                   <span class="truncate">{{ m.cercano ? [m.cercano.nombre, m.cercano.municipio].filter(Boolean).join(', ') : m.municipios.join(' · ') || 'Sin consultorio registrado' }}</span>
                 </p>
+                <p v-if="m.servicios.length" class="mt-1 hidden truncate text-xs text-toned sm:block">
+                  Atiende: {{ m.servicios.join(', ') }}
+                </p>
               </div>
               <!-- Contacto directo -->
               <div class="relative z-10 flex shrink-0 gap-1.5" @click.stop>
@@ -141,6 +147,9 @@
                 </a>
                 <a v-if="m.telefono" :href="enlaceTelefono(m.telefono)" class="boton-redondo bg-elevated text-highlighted" :aria-label="`Llamar a ${m.nombre}`">
                   <UIcon name="i-lucide-phone" class="size-5" />
+                </a>
+                <a v-if="m.sitioWeb" :href="m.sitioWeb" target="_blank" rel="noopener" class="boton-redondo bg-marca-50 text-marca-700 dark:bg-white/10 dark:text-marca-300" :aria-label="`Sitio web de ${m.nombre}`" :title="m.sitioWeb.replace(/^https?:\/\/(www\.)?/i, '')">
+                  <UIcon name="i-lucide-globe" class="size-5" />
                 </a>
                 <UIcon name="i-lucide-chevron-right" class="hidden size-5 self-center text-dimmed max-lg:block" aria-hidden="true" />
               </div>
