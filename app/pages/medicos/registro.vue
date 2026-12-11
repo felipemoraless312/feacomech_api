@@ -472,7 +472,7 @@
                   <UTextarea v-model="form.semblanza" :rows="4" autoresize placeholder="Ej.: Médico internista con 15 años de experiencia. Atiendo a adultos con diabetes, hipertensión y enfermedades del corazón." class="w-full" />
                 </UFormField>
 
-                <UFormField label="¿Tiene sitio web?" hint="Opcional" :error="errores.paginaWeb" help="Su página o la de su clínica. Aparecerá como enlace destacado en su ficha.">
+                <UFormField label="¿Tiene sitio web?" hint="Opcional" :error="errores.paginaWeb" help="Su página o la de su clínica. Aparecerá como enlace en su ficha.">
                   <UInput v-model="form.paginaWeb" type="url" inputmode="url" autocomplete="url" size="lg" icon="i-lucide-globe" placeholder="https://www.miclinica.com" class="w-full" @blur="completarWeb" />
                 </UFormField>
               </div>

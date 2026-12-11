@@ -41,7 +41,7 @@
         <div v-if="contactoPrincipal || m.sitioWeb" class="mt-6 flex flex-wrap gap-2">
           <UButton v-if="contactoPrincipal?.whatsapp" :to="enlaceWhatsapp(contactoPrincipal.whatsapp, MENSAJE)" target="_blank" label="Pedir cita por WhatsApp" icon="i-lucide-message-circle" color="success" size="lg" />
           <UButton v-if="contactoPrincipal?.telefono" :to="enlaceTelefono(contactoPrincipal.telefono)" :label="`Llamar al ${contactoPrincipal.telefono}`" icon="i-lucide-phone" color="neutral" variant="outline" size="lg" />
-          <UButton v-if="m.sitioWeb" :to="m.sitioWeb" target="_blank" rel="noopener" label="Visitar sitio web" icon="i-lucide-globe" trailing-icon="i-lucide-arrow-up-right" color="neutral" variant="outline" size="lg" class="bg-white/70 backdrop-blur dark:bg-white/5" />
+          <UButton v-if="m.sitioWeb" :to="m.sitioWeb" target="_blank" rel="noopener" label="Visitar sitio web" icon="i-lucide-globe" trailing-icon="i-lucide-arrow-up-right" color="neutral" variant="outline" size="lg" />
         </div>
       </UContainer>
     </section>
@@ -115,39 +115,26 @@
       </div>
 
       <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
-        <!-- Sitio web propio: tarjeta destacada, lo primero que se ve junto a la ficha -->
+        <!-- Sitio web propio del médico: mismo lenguaje que el resto de la columna -->
         <a
           v-if="m.sitioWeb"
           :href="m.sitioWeb"
           target="_blank"
           rel="noopener"
-          class="group relative isolate block overflow-hidden rounded-3xl bg-gradient-to-br from-marca-700 via-marca-800 to-marca-950 p-6 text-white shadow-xl shadow-marca-900/20 ring-1 ring-white/10 transition duration-300 hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-marca-900/30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          class="group block rounded-2xl p-5 ring-1 ring-default transition-colors hover:ring-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          <!-- Fondo: halo de color y globo de línea fina -->
-          <span class="pointer-events-none absolute -top-16 -right-16 -z-10 size-48 rounded-full bg-acento-400/30 blur-3xl transition duration-500 group-hover:bg-acento-300/40" aria-hidden="true" />
-          <UIcon name="i-lucide-globe" class="pointer-events-none absolute -right-8 -bottom-10 -z-10 size-40 text-white/[0.06] transition duration-700 group-hover:rotate-12" aria-hidden="true" />
-
-          <p class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 ring-1 ring-white/15">
-            <UIcon name="i-lucide-sparkles" class="size-3.5" />
-            Sitio oficial
+          <p class="flex items-center gap-2 font-medium text-highlighted">
+            <UIcon name="i-lucide-globe" class="size-5 text-primary" />
+            Sitio web
           </p>
-          <p class="mt-4 font-display text-xl font-semibold leading-snug text-balance">
-            Conozca más de su consulta
+          <p class="mt-2 text-sm text-muted">
+            Página propia del médico. Su contenido no lo revisa la FEACOMECH.
           </p>
-          <p class="mt-1.5 text-sm leading-relaxed text-white/75">
-            Servicios, instalaciones y citas en el sitio web de {{ m.nombre }}.
+          <p class="mt-3 flex items-center gap-1.5 font-medium text-primary underline decoration-primary/30 underline-offset-4 group-hover:decoration-primary">
+            <span class="truncate">{{ dominioDe(m.sitioWeb) }}</span>
+            <UIcon name="i-lucide-arrow-up-right" class="size-4 shrink-0" />
+            <span class="sr-only">(se abre en una pestaña nueva)</span>
           </p>
-
-          <div class="mt-5 flex items-center gap-3 rounded-2xl bg-white/95 p-2 pl-3 text-marca-900 shadow-sm dark:bg-white/10 dark:text-white">
-            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-marca-100 text-marca-700 dark:bg-white/10 dark:text-white">
-              <UIcon name="i-lucide-globe" class="size-4" />
-            </span>
-            <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ dominioDe(m.sitioWeb) }}</span>
-            <span class="inline-flex shrink-0 items-center gap-1 rounded-xl bg-marca-700 px-3 py-2 text-sm font-semibold text-white transition group-hover:bg-marca-800 dark:bg-white dark:text-marca-900">
-              Visitar
-              <UIcon name="i-lucide-arrow-up-right" class="size-4 transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </span>
-          </div>
         </a>
 
         <div class="space-y-3 rounded-2xl bg-elevated/60 p-5 ring-1 ring-default">
