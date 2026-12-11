@@ -41,7 +41,7 @@
         <div v-if="contactoPrincipal || m.sitioWeb" class="mt-6 flex flex-wrap gap-2">
           <UButton v-if="contactoPrincipal?.whatsapp" :to="enlaceWhatsapp(contactoPrincipal.whatsapp, MENSAJE)" target="_blank" label="Pedir cita por WhatsApp" icon="i-lucide-message-circle" color="success" size="lg" />
           <UButton v-if="contactoPrincipal?.telefono" :to="enlaceTelefono(contactoPrincipal.telefono)" :label="`Llamar al ${contactoPrincipal.telefono}`" icon="i-lucide-phone" color="neutral" variant="outline" size="lg" />
-          <UButton v-if="m.sitioWeb" :to="m.sitioWeb" target="_blank" rel="noopener" label="Visitar sitio web" icon="i-lucide-globe" trailing-icon="i-lucide-arrow-up-right" color="neutral" variant="outline" size="lg" />
+          <UButton v-if="m.sitioWeb" :to="m.sitioWeb" target="_blank" rel="noopener" label="Visitar sitio web" icon="i-lucide-globe" trailing-icon="i-lucide-arrow-up-right" color="primary" variant="soft" size="lg" />
         </div>
       </UContainer>
     </section>
@@ -115,27 +115,20 @@
       </div>
 
       <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
-        <!-- Sitio web propio del médico: mismo lenguaje que el resto de la columna -->
-        <a
-          v-if="m.sitioWeb"
-          :href="m.sitioWeb"
-          target="_blank"
-          rel="noopener"
-          class="group block rounded-2xl p-5 ring-1 ring-default transition-colors hover:ring-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
+        <!-- Sitio web propio del médico. Sólo en escritorio: en celular ya está el botón de la portada. -->
+        <div v-if="m.sitioWeb" class="hidden rounded-2xl bg-primary/5 p-5 ring-1 ring-primary/25 lg:block dark:bg-primary/10">
           <p class="flex items-center gap-2 font-medium text-highlighted">
             <UIcon name="i-lucide-globe" class="size-5 text-primary" />
             Sitio web
           </p>
-          <p class="mt-2 text-sm text-muted">
+          <p class="mt-3 truncate font-display text-xl font-semibold text-marca-900 dark:text-white">
+            {{ dominioDe(m.sitioWeb) }}
+          </p>
+          <p class="mt-1 text-sm text-muted">
             Página propia del médico. Su contenido no lo revisa la FEACOMECH.
           </p>
-          <p class="mt-3 flex items-center gap-1.5 font-medium text-primary underline decoration-primary/30 underline-offset-4 group-hover:decoration-primary">
-            <span class="truncate">{{ dominioDe(m.sitioWeb) }}</span>
-            <UIcon name="i-lucide-arrow-up-right" class="size-4 shrink-0" />
-            <span class="sr-only">(se abre en una pestaña nueva)</span>
-          </p>
-        </a>
+          <UButton :to="m.sitioWeb" target="_blank" rel="noopener" label="Abrir sitio web" trailing-icon="i-lucide-arrow-up-right" color="primary" size="lg" block class="mt-4" />
+        </div>
 
         <div class="space-y-3 rounded-2xl bg-elevated/60 p-5 ring-1 ring-default">
           <p class="flex items-center gap-2 font-medium text-highlighted">
