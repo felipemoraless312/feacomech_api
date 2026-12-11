@@ -11,7 +11,7 @@
     <!-- Pantallas anchas: banda morada (como en el inicio) con el título y la búsqueda en una fila -->
     <section class="relative isolate hidden overflow-hidden bg-marca-700 text-white lg:block dark:bg-marca-800">
       <div class="trama-calles pointer-events-none absolute inset-0 -z-10 [--trama-foco:85%_40%]" aria-hidden="true" />
-      <UContainer class="py-7">
+      <UContainer class="max-w-none py-7 lg:px-10 2xl:px-14">
         <nav class="flex items-center gap-1.5 text-[13px] text-white/70" aria-label="Ruta">
           <NuxtLink to="/" class="transition-colors hover:text-white">
             Inicio
@@ -72,7 +72,7 @@
       </UContainer>
     </div>
 
-    <UContainer class="space-y-4 pt-4 pb-24 lg:py-6">
+    <UContainer class="max-w-none space-y-4 pt-4 pb-24 lg:px-10 lg:py-6 2xl:px-14">
       <!-- Estado de la búsqueda -->
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <p class="text-muted" aria-live="polite">
@@ -92,7 +92,7 @@
         <UButton v-if="hayFiltros" label="Quitar filtros" icon="i-lucide-x" color="neutral" variant="ghost" size="xs" @click="limpiar" />
       </div>
 
-      <div ref="zona" class="grid grid-cols-1 scroll-mt-[calc(var(--ui-header-height)+7rem)] gap-4 lg:grid-cols-[minmax(0,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:gap-5">
+      <div ref="zona" class="grid grid-cols-1 scroll-mt-[calc(var(--ui-header-height)+7rem)] gap-4 lg:grid-cols-[minmax(0,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:gap-5 2xl:grid-cols-[minmax(0,38rem)_minmax(0,1fr)]">
         <!-- Lista -->
         <div :class="vista === 'mapa' ? 'hidden lg:block' : ''" class="lg:h-[calc(100vh-9rem)] lg:min-h-[32rem] lg:overflow-y-auto lg:pr-1">
           <!-- Invitación a usar la ubicación (pantallas anchas; en el celular es el primer filtro) -->

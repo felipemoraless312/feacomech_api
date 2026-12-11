@@ -6,7 +6,7 @@
     <section class="relative isolate overflow-hidden border-b border-marca-100 dark:border-white/10">
       <div class="pointer-events-none absolute inset-0 -z-20 bg-gradient-to-br from-marca-100 via-marca-50 to-acento-50 dark:from-marca-900 dark:via-marca-950 dark:to-marca-950" />
       <div class="aurora [--aurora-opacidad:0.4]" />
-      <UContainer class="pt-5 pb-7 lg:pt-7 lg:pb-10">
+      <UContainer class="max-w-none pt-5 pb-7 lg:px-10 lg:pt-7 lg:pb-10 2xl:px-14">
         <nav class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted" aria-label="Ruta">
           <NuxtLink to="/" class="hover:text-marca-700 dark:hover:text-white">
             Inicio
@@ -50,9 +50,9 @@
       </UContainer>
     </section>
 
-    <UContainer class="grid gap-8 pt-6 pb-14 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-10 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_28rem] xl:gap-12">
+    <UContainer class="grid max-w-none gap-8 pt-6 pb-14 lg:px-10 2xl:px-14 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-10 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_28rem] xl:gap-12">
       <!-- Contacto: un solo lugar para todo -->
-      <aside class="relative z-10 lg:col-start-2 lg:row-start-1 lg:-mt-44 lg:self-start lg:sticky lg:top-24" aria-labelledby="titulo-contacto">
+      <aside class="relative z-10 lg:col-start-2 lg:row-start-1 lg:-mt-44 lg:self-start" aria-labelledby="titulo-contacto">
         <div class="overflow-hidden rounded-xl bg-default shadow-flotante ring-1 ring-marca-100 dark:ring-white/10">
           <div class="p-5">
             <h2 id="titulo-contacto" class="rotulo">
@@ -107,6 +107,13 @@
             Datos capturados por el médico, actualizados el {{ fechaCorta(m.actualizadoEn) }}. En caso de urgencia llame al 911.
           </p>
         </div>
+
+        <!-- Mapa junto a la dirección: completa la columna de contacto -->
+        <div v-if="puntos.length" class="mt-4 h-64 overflow-hidden rounded-xl ring-1 ring-default lg:h-72">
+          <ClientOnly>
+            <MapaMedicos :puntos="puntos" sin-enlaces />
+          </ClientOnly>
+        </div>
       </aside>
 
       <div class="min-w-0 space-y-10 lg:col-start-1 lg:row-start-1">
@@ -114,7 +121,8 @@
           <h2 id="titulo-acerca" class="rotulo">
             Acerca de
           </h2>
-          <div class="mt-4 max-w-[68ch] space-y-3 text-[17px] leading-relaxed text-toned">
+          <!-- En pantallas anchas, dos columnas: renglones cómodos de leer sin dejar medio ancho vacío -->
+          <div class="mt-4 max-w-[68ch] space-y-3 text-[17px] leading-relaxed text-toned xl:max-w-none xl:columns-2 xl:gap-12 xl:space-y-0 xl:[&>p+p]:mt-3 xl:[&>p]:break-inside-avoid-column">
             <p v-for="(parrafo, i) in m.semblanza.split(/\n\s*\n|\n/)" :key="i">
               {{ parrafo }}
             </p>
@@ -125,7 +133,7 @@
           <h2 id="titulo-servicios" class="rotulo">
             Servicios y padecimientos
           </h2>
-          <ul class="mt-4 grid gap-x-8 border-t border-default sm:grid-cols-2 xl:grid-cols-3">
+          <ul class="mt-4 grid gap-x-8 border-t border-default sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">
             <li v-for="s in m.servicios" :key="s" class="flex items-baseline gap-3 border-b border-default py-2.5 text-highlighted">
               <span class="size-1.5 shrink-0 -translate-y-0.5 rotate-45 bg-acento-500" aria-hidden="true" />
               {{ s }}
@@ -133,14 +141,14 @@
           </ul>
         </section>
 
-        <!-- El consultorio principal ya está en el panel de contacto: aquí sólo el mapa y los demás -->
-        <section v-if="puntos.length || otros.length" aria-labelledby="titulo-consultorios">
+        <!-- El consultorio principal y el mapa ya están en la columna de contacto: aquí sólo los demás -->
+        <section v-if="otros.length" aria-labelledby="titulo-consultorios">
           <h2 id="titulo-consultorios" class="rotulo">
-            {{ otros.length ? (otros.length > 1 ? 'Otros consultorios' : 'Otro consultorio') : 'Ubicación' }}
+            {{ otros.length > 1 ? 'Otros consultorios' : 'Otro consultorio' }}
           </h2>
-          <div class="mt-4 grid overflow-hidden rounded-xl bg-default ring-1 ring-default" :class="puntos.length && otros.length ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]' : ''">
-            <div v-if="otros.length" class="divide-y divide-default">
-              <article v-for="c in otros" :key="c.id" class="space-y-3 p-5">
+          <div class="mt-4 grid gap-px overflow-hidden rounded-xl bg-[var(--ui-border)] ring-1 ring-default sm:grid-cols-2">
+            <div v-for="c in otros" :key="c.id" class="bg-default">
+              <article class="space-y-3 p-5">
                 <div>
                   <h3 class="font-semibold text-highlighted">
                     {{ c.nombre || `Consultorio en ${c.municipio.nombre}` }}
@@ -159,11 +167,6 @@
                   <UButton :to="mapaDe(c)" target="_blank" label="Cómo llegar" icon="i-lucide-navigation" color="primary" variant="soft" size="sm" />
                 </div>
               </article>
-            </div>
-            <div v-if="puntos.length" :class="otros.length ? 'h-64 border-t border-default md:h-auto md:min-h-72 md:border-t-0 md:border-l' : 'h-64 sm:h-80'">
-              <ClientOnly>
-                <MapaMedicos :puntos="puntos" sin-enlaces />
-              </ClientOnly>
             </div>
           </div>
         </section>
