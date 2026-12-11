@@ -1024,6 +1024,7 @@ const resumen = computed(() => {
     filas.push(
       { paso: 'ficha', etiqueta: 'Colegio', valor: catalogos.value?.colegios.find(c => c.slug === form.colegio)?.nombre ?? '' },
       { paso: 'ficha', etiqueta: 'Servicios', valor: form.servicios.length ? form.servicios.slice(0, 4).join(', ') + (form.servicios.length > 4 ? ` y ${form.servicios.length - 4} más` : '') : 'Sin registrar' },
+      { paso: 'ficha', etiqueta: 'Sitio web', valor: form.paginaWeb || 'Sin sitio web' },
     )
   }
   return filas
