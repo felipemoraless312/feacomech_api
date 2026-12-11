@@ -16,7 +16,7 @@ export const ESTADO_ENVIO: Record<EstadoEnvio, { etiqueta: string, color: 'neutr
 export const PAUSA_ENTRE_CORREOS_MS = 6_000
 
 /** Filtro por tipo de constancia: con uno elegido, la lista y los correos llevan sólo ese tipo. */
-export const TIPOS_ENVIO = ['TODOS', 'ASISTENTE', 'TALLER', 'PONENTE', 'CARTEL', 'PRESENTADOR', 'EVALUADOR', 'COORDINADOR', 'ORGANIZADOR'] as const
+export const TIPOS_ENVIO = ['TODOS', 'ASISTENTE', 'TALLER', 'PONENTE', 'CARTEL', 'PRESENTADOR', 'EVALUADOR', 'COORDINADOR', 'ORGANIZADOR', 'STAFF'] as const
 export type TipoEnvio = (typeof TIPOS_ENVIO)[number]
 const tipo = z.enum(TIPOS_ENVIO).default('TODOS')
 

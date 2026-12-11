@@ -7,8 +7,9 @@
 // - Evaluador: una constancia por persona, a su propio correo.
 // - Presentador (9 dic 2026): una constancia por cartel, a nombre de todos sus autores (separados
 //   por comas), al correo del cartel.
+// - Staff (10 dic 2026): una constancia por persona, a su propio correo.
 // Folios fijos por el orden de esta lista (JCC-26-NNNN carteles, JEV-26-NNNN evaluadores,
-// JPC-26-NNNN presentadores).
+// JPC-26-NNNN presentadores, JST-26-NNNN staff).
 // Idempotente: sólo crea los folios que faltan; nunca modifica los existentes (así se respetan
 // las correcciones de nombre hechas en el panel). Para agregar más, súmelos al final de la lista.
 import 'dotenv/config'
@@ -28,6 +29,8 @@ interface Lista {
   carteles: { titulo: string, autores: string[], correo: string }[]
   /** Evaluadores de carteles científicos. */
   evaluadores: { nombre: string, correo: string }[]
+  /** Staff de apoyo durante las Jornadas (opcional en listas anteriores). */
+  staff?: { nombre: string, correo: string }[]
 }
 
 // La lista lleva correos personales: vive fuera de git (prisma/seed/privado/, ignorada) y se
@@ -37,7 +40,7 @@ if (!existsSync(ARCHIVO)) {
   console.log('  Constancias de carteles y evaluadores: sin lista en este equipo, se omite.')
   process.exit(0)
 }
-const { carteles: CARTELES_2026, evaluadores: EVALUADORES_2026 } = JSON.parse(readFileSync(ARCHIVO, 'utf8')) as Lista
+const { carteles: CARTELES_2026, evaluadores: EVALUADORES_2026, staff: STAFF_2026 = [] } = JSON.parse(readFileSync(ARCHIVO, 'utf8')) as Lista
 
 const folio = (prefijo: string, n: number) => `${prefijo}-26-${String(n).padStart(4, '0')}`
 
@@ -46,6 +49,7 @@ const filas = [
     .map((f, i) => ({ ...f, folio: folio('JCC', i + 1) })),
   ...EVALUADORES_2026.map((e, i) => ({ tipo: 'EVALUADOR' as const, nombre: e.nombre, correo: e.correo, detalle: null, folio: folio('JEV', i + 1) })),
   ...CARTELES_2026.map((c, i) => ({ tipo: 'PRESENTADOR' as const, nombre: c.autores.join(', '), correo: c.correo, detalle: c.titulo, folio: folio('JPC', i + 1) })),
+  ...STAFF_2026.map((s, i) => ({ tipo: 'STAFF' as const, nombre: s.nombre, correo: s.correo, detalle: null, folio: folio('JST', i + 1) })),
 ]
 
 async function main() {
@@ -59,7 +63,7 @@ async function main() {
       data: nuevas.map(f => ({ eventoSlug: J.slug, folio: f.folio, codigo: codigo(), tipo: f.tipo, nombre: f.nombre, correo: f.correo, detalle: f.detalle, emitidaEn: EMISION })),
     })
   }
-  console.log(`  Constancias de carteles, presentadores y evaluadores: ${nuevas.length} nueva(s), ${existentes.size} ya cargada(s).`)
+  console.log(`  Constancias de carteles, presentadores, evaluadores y staff: ${nuevas.length} nueva(s), ${existentes.size} ya cargada(s).`)
 }
 
 main()
