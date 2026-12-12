@@ -27,16 +27,27 @@ export const DESARROLLADOR = {
   ],
   /** Áreas de trabajo, de la más afín al perfil a la más general. */
   especialidades: [
-    { titulo: 'Ingeniería clínica y hospitalaria', texto: 'Mantenimiento de equipo médico crítico en entornos hospitalarios, integración de datos de equipos médicos a plataformas digitales e interoperabilidad clínica con HL7.' },
-    { titulo: 'Sistemas de información en salud', texto: 'Expediente clínico electrónico con agenda y recetas, telesalud, procesamiento de imágenes biomédicas y plataformas para instituciones de salud.' },
-    { titulo: 'Telecomunicaciones e infraestructura', texto: 'Arquitectura de redes de datos, cableado estructurado certificado, videovigilancia IP con monitoreo centralizado, servidores y su seguridad.' },
-    { titulo: 'Dirección y servicios empresariales', texto: 'Dirección de Numma; facturación electrónica CFDI 4.0, punto de venta y control de accesos para clínicas y empresas; asesoría, implementación, mantenimiento y soporte técnico.' },
+    { titulo: 'Ingeniería clínica y hospitalaria', icono: 'i-lucide-activity', texto: 'Mantenimiento de equipo médico crítico en entornos hospitalarios, integración de datos de equipos médicos a plataformas digitales e interoperabilidad clínica con HL7.' },
+    { titulo: 'Sistemas de información en salud', icono: 'i-lucide-file-heart', texto: 'Expediente clínico electrónico con agenda y recetas, telesalud, procesamiento de imágenes biomédicas y plataformas para instituciones de salud.' },
+    { titulo: 'Telecomunicaciones e infraestructura', icono: 'i-lucide-network', texto: 'Arquitectura de redes de datos, cableado estructurado certificado, videovigilancia IP con monitoreo centralizado, servidores y su seguridad.' },
+    { titulo: 'Dirección y servicios empresariales', icono: 'i-lucide-briefcase-business', texto: 'Dirección de Numma; facturación electrónica CFDI 4.0, punto de venta y control de accesos para clínicas y empresas; asesoría, implementación, mantenimiento y soporte técnico.' },
   ],
-  /** Proyectos, con enlace a una fuente cuando la hay. */
+  /** La plataforma de la Federación: se destaca en /desarrollo con lo que incluye. */
+  plataforma: {
+    texto: 'Diseño, desarrollo y soporte del portal institucional y de la plataforma de afiliados de la Federación, incluida la infraestructura y la seguridad del servidor que la aloja.',
+    incluye: [
+      { icono: 'i-lucide-globe', texto: 'Portal institucional' },
+      { icono: 'i-lucide-map-pinned', texto: 'Directorio médico' },
+      { icono: 'i-lucide-id-card', texto: 'Credencial digital' },
+      { icono: 'i-lucide-badge-check', texto: 'Constancias verificables' },
+      { icono: 'i-lucide-users-round', texto: 'Plataforma de afiliados' },
+      { icono: 'i-lucide-server-cog', texto: 'Servidor y seguridad' },
+    ],
+  },
+  /** Otros proyectos, con enlace a una fuente cuando la hay. */
   proyectos: [
     { titulo: 'BioKit Rural', texto: 'Maletín de telesalud que envía el expediente clínico a médicos especialistas para consulta a distancia.', enlace: 'https://alertachiapas.com/2026/04/23/jovenes-crean-dispositivo-para-facilitar-el-diagnostico-medico/', fuente: 'Alerta Chiapas' },
     { titulo: 'Campañas de mastografía', texto: 'Participación en campañas de detección oportuna de cáncer de mama, en conjunto con CEPREC.' },
-    { titulo: 'Plataforma digital de la FEACOMECH', texto: 'Portal institucional y plataforma de afiliados de la Federación, con credencial digital y constancias verificables. Incluye la infraestructura y la seguridad del servidor que la aloja.' },
     { titulo: 'Carrera del Día del Médico', texto: 'Plataforma de registro de participantes para la Carrera del Día del Médico en Chiapas.' },
   ],
   /**

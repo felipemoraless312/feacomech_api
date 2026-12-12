@@ -79,11 +79,13 @@ export function vinculosPublicos() {
 /** Guarda el mensaje y avisa a quienes atienden el contacto. El campo trampa ya lo validó el esquema. */
 export async function recibirMensaje(d: z.output<typeof contactoSchema>, ip: string | null) {
   await prisma.$transaction(async (tx) => {
+    // El colegio (al pedir el formulario del directorio) va al inicio del mensaje, a la vista de quien lo atiende.
+    const mensaje = d.colegio ? `Colegio al que está afiliado: ${d.colegio}\n\n${d.mensaje}` : d.mensaje
     const m = await tx.mensajeContacto.create({
-      data: { nombre: d.nombre, email: d.email, telefono: d.telefono, asunto: d.asunto, mensaje: d.mensaje, ip },
+      data: { nombre: d.nombre, email: d.email, telefono: d.telefono, asunto: d.asunto, mensaje, ip },
     })
     for (const u of await usuariosConPermisoTotal(tx, 'contacto.ver')) {
-      await notificar(tx, u.id, { tipo: 'CUENTA', titulo: 'Nuevo mensaje de contacto', cuerpo: `${d.nombre}: ${d.asunto}`, enlace: `/plataforma/mensajes?id=${m.id}` })
+      await notificar(tx, u.id, { tipo: 'CUENTA', titulo: 'Nuevo mensaje de contacto', cuerpo: `${d.nombre}: ${d.asunto}${d.colegio ? ` (${d.colegio})` : ''}`, enlace: `/plataforma/mensajes?id=${m.id}` })
     }
   })
   // Acuse de recibo a quien escribió. Si el correo falla, el mensaje ya quedó guardado.

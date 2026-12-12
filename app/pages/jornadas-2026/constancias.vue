@@ -341,7 +341,7 @@ const soporte = computed(() => [
   },
   {
     titulo: 'Soporte técnico y correcciones',
-    quien: 'Ing. Felipe Morales · Desarrollo de la plataforma',
+    quien: 'Ing. Felipe Morales · Desarrollo y soporte',
     para: 'Nombre o correo mal escritos al registrarse, la página no carga, el PDF no se descarga o el código QR no valida.',
     icono: 'i-lucide-wrench',
     clase: 'bg-acento-100 text-acento-700 dark:bg-acento-900/40 dark:text-acento-200',

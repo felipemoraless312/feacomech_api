@@ -152,7 +152,7 @@
         <span class="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4">
           <NuxtLink to="/desarrollo" class="group inline-flex items-center gap-1 hover:text-muted">
             <UIcon name="i-lucide-code-xml" class="size-3.5 transition-colors group-hover:text-acento-500" />
-            Desarrollo web: Ing. Luis Felipe Morales · Numma
+            Desarrollo y soporte: Ing. Luis Felipe Morales · Numma
           </NuxtLink>
           <NuxtLink to="/aviso-de-privacidad" class="hover:text-muted">
             Aviso de privacidad
@@ -244,6 +244,7 @@ const enlaces: NavigationMenuItem[] = [
     children: [
       { label: 'Incorporar mi colegio', description: 'Requisitos y pasos para colegios y asociaciones.', icon: 'i-lucide-landmark', to: '/admision#colegio' },
       { label: 'Afiliación individual', description: 'Para profesionales de la salud.', icon: 'i-lucide-stethoscope', to: '/admision#individual' },
+      { label: 'Aparecer en el directorio médico', description: 'Para médicos colegiados: publique su consultorio.', icon: 'i-lucide-map-pinned', to: '/admision#directorio-medico' },
       { label: 'Beneficios', description: 'Asesoría legal, eventos, cursos y convenios.', icon: 'i-lucide-gift', to: '/beneficios' },
     ],
   },
