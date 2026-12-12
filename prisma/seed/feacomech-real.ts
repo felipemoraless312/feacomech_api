@@ -385,6 +385,19 @@ async function noticias(autorId: string | null, dermatologia: { id: string }) {
         'La Federación de Asociaciones y Colegios Médicos del Estado de Chiapas reconoce estas colaboraciones entre universidades, instituciones y médicos colegiados, que acercan la prevención y la detección oportuna a la población.',
       ].join('\n\n'),
     },
+    {
+      // Presentación del CACVECH, jueves 10 dic 2026. Nota de Exal Baltazar Juan Avila publicada en Facebook el 12 dic.
+      slug: 'la-feacomech-respalda-al-colegio-de-angiologos-cirujanos-vasculares-y-endovasculares', tipo: 'NOTICIA' as const, publicadaEn: '2026-12-12T12:00:00-06:00', destacada: true, organizacionId: null,
+      titulo: 'La FEACOMECH respalda al Colegio de Angiólogos, Cirujanos Vasculares y Endovasculares de Chiapas',
+      resumen: 'La Federación acompañó la presentación oficial del CACVECH en Tuxtla Gutiérrez, donde también se presentó la plataforma digital de la FEACOMECH.',
+      contenido: [
+        'El jueves 10 de diciembre de 2026 se realizó en Tuxtla Gutiérrez la presentación oficial del Colegio de Angiólogos, Cirujanos Vasculares y Endovasculares de Chiapas (CACVECH), con el respaldo de la Federación de Asociaciones y Colegios Médicos del Estado de Chiapas, bajo el lema «Somos Uno».',
+        'Participaron la presidenta de la FEACOMECH para el periodo 2026–2028, Dra. Fanny Kramsky Soto; el presidente y fundador del CACVECH, Dr. Fernando Rodolfo García Alfonzo; la vicepresidenta, Dra. Isidra Candelario López, y el Dr. Didier Gómez Trujillo, presidente del Colegio Consultivo de la FEACOMECH.',
+        'Como parte del programa, el Dr. Alejandro González Ochoa, angiólogo, cirujano vascular y endovascular, impartió la conferencia «Células de multimorbilidad: paciente sintomático». El evento, exclusivo para profesionales de la salud, contó con el apoyo de Laboratorios Servier.',
+        'En la misma reunión se presentó la plataforma digital de la FEACOMECH, que integra a los colegios y médicos asociados y está disponible para el público en general.',
+        `Fuente: Exal Baltazar Juan Avila, APyPM/APM/RP, publicación en Facebook, 12 de diciembre de 2026 (https://www.facebook.com/share/v/1ZmJPdwmkd/).`,
+      ].join('\n\n'),
+    },
   ]
   for (const n of lista) {
     if (await prisma.noticia.findUnique({ where: { slug: n.slug } })) continue
@@ -453,6 +466,7 @@ const PORTADAS_NOTICIAS: { slug: string, credito: string }[] = [
   { slug: 'la-federacion-pide-alto-a-la-criminalizacion-del-acto-medico', credito: 'Imagen ilustrativa: Pexels (licencia libre).' },
   { slug: 'la-federacion-pide-reconsiderar-la-reapertura-durante-la-pandemia', credito: 'Imagen ilustrativa: Pexels (licencia libre).' },
   { slug: 'campana-de-salud-unach-y-fundacion-chopo', credito: 'Fotos: FEACOMECH.' },
+  { slug: 'la-feacomech-respalda-al-colegio-de-angiologos-cirujanos-vasculares-y-endovasculares', credito: 'Imagen: cartel de la presentación del CACVECH.' },
 ]
 
 /**
