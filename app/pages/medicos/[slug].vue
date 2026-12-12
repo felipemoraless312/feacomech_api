@@ -33,6 +33,11 @@
             <p class="mt-1 font-medium text-primary sm:text-lg">
               {{ [m.especialidad?.nombre, m.subespecialidad].filter(Boolean).join(' · ') || m.profesion || 'Medicina' }}
             </p>
+            <a v-if="m.opiniones" href="#opiniones" class="mt-1.5 inline-flex items-center gap-2 text-sm text-toned hover:text-highlighted">
+              <MedicoEstrellas :valor="m.opiniones.promedio" />
+              <strong class="font-semibold text-highlighted tabular-nums">{{ m.opiniones.promedio.toLocaleString('es-MX', { minimumFractionDigits: 1 }) }}</strong>
+              <span class="underline decoration-dotted underline-offset-4">{{ m.opiniones.total === 1 ? '1 opinión' : `${m.opiniones.total} opiniones` }}</span>
+            </a>
             <p class="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-toned">
               <span class="inline-flex items-center gap-1.5 font-semibold text-success">
                 <UIcon name="i-lucide-badge-check" class="size-4" />
@@ -140,6 +145,8 @@
             </li>
           </ul>
         </section>
+
+        <MedicoOpiniones :slug="m.slug" :nombre="m.nombre" />
 
         <!-- El consultorio principal y el mapa ya están en la columna de contacto: aquí sólo los demás -->
         <section v-if="otros.length" aria-labelledby="titulo-consultorios">
@@ -255,6 +262,7 @@ useHead(() => {
           'addressCountry': 'MX',
         })),
         'memberOf': x.colegios.map(c => ({ '@type': 'MedicalOrganization', 'name': c.nombre })),
+        'aggregateRating': x.opiniones ? { '@type': 'AggregateRating', 'ratingValue': x.opiniones.promedio, 'reviewCount': x.opiniones.total, 'bestRating': 5, 'worstRating': 1 } : undefined,
       }).replace(/</g, '\\u003c'),
     }],
   }

@@ -31,7 +31,7 @@
       </nav>
 
       <!-- Contenido -->
-      <article class="min-w-0 max-w-3xl">
+      <article class="min-w-0 max-w-[52rem] xl:mx-auto xl:w-full">
         <!-- Resumen -->
         <div class="grid gap-px overflow-hidden rounded-lg bg-[var(--ui-border)] ring-1 ring-default sm:grid-cols-3">
           <div v-for="r in RESUMEN" :key="r.t" class="bg-default p-5">
@@ -138,6 +138,7 @@ const secciones = computed<Seccion[]>(() => [
       'Su nombre, especialidad y fotografía sólo aparecen en el directorio público si usted lo autoriza expresamente desde su perfil. Puede retirar esa autorización en cualquier momento; el directorio público nunca muestra su correo, teléfono ni número de cédula.',
       'Los nombramientos de la mesa directiva y del consejo consultivo se publican una vez validados por la Federación.',
       'Las publicaciones del muro se revisan antes de mostrarse. Si aparece en una fotografía y desea que se retire, puede solicitarlo por los medios de contacto de este aviso.',
+      'Si opina sobre un médico del directorio, se publican el nombre con que firma, su calificación y su comentario. Su correo sólo se usa para confirmar la opinión y evitar que se repita; nunca se publica ni se comparte con el médico. Puede pedir que se retire su opinión por los medios de contacto de este aviso.',
     ],
   },
   {

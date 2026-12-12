@@ -8,6 +8,12 @@ export default defineAppConfig({
       neutral: 'gris',
     },
 
+    // Mismo ancho y márgenes que el encabezado (default.vue) en todo el sitio: el contenido
+    // arranca donde arranca el logo y termina donde termina el menú.
+    container: {
+      base: 'w-full max-w-none mx-auto px-4 sm:px-6 lg:px-10 2xl:px-14',
+    },
+
     button: {
       slots: { base: 'rounded-lg font-semibold tracking-[0.01em] transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.97]' },
     },

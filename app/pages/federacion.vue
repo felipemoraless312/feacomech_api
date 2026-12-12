@@ -27,21 +27,23 @@
             <p class="text-sm font-semibold uppercase tracking-[0.16em] text-marca-200">
               Mensaje de bienvenida
             </p>
-            <div class="mt-6 flex items-center gap-4">
-              <FotoPerfil :src="BIENVENIDA.foto" nombre="Fanny Kramsky Soto" tamano="3xl" class="size-20 text-2xl ring-4 ring-white/20" />
-              <div>
-                <p class="font-display text-2xl font-semibold">
-                  {{ BIENVENIDA.autora }}
-                </p>
-                <p class="text-sm text-white/75">
-                  {{ BIENVENIDA.cargo }}
+            <div class="mt-6 xl:grid xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-12">
+              <div class="flex items-center gap-4 xl:flex-col xl:items-start">
+                <FotoPerfil :src="BIENVENIDA.foto" nombre="Fanny Kramsky Soto" tamano="3xl" class="size-20 text-2xl ring-4 ring-white/20" />
+                <div>
+                  <p class="font-display text-2xl font-semibold">
+                    {{ BIENVENIDA.autora }}
+                  </p>
+                  <p class="text-sm text-white/75">
+                    {{ BIENVENIDA.cargo }}
+                  </p>
+                </div>
+              </div>
+              <div class="justificado mt-8 max-w-[75ch] space-y-4 text-[17px] leading-relaxed text-white/90 xl:mt-0">
+                <p v-for="(p, i) in BIENVENIDA.parrafos" :key="i">
+                  {{ p }}
                 </p>
               </div>
-            </div>
-            <div class="justificado mt-8 space-y-4 text-[17px] leading-relaxed text-white/90">
-              <p v-for="(p, i) in BIENVENIDA.parrafos" :key="i">
-                {{ p }}
-              </p>
             </div>
           </div>
         </section>
@@ -56,7 +58,7 @@
               <p class="flex items-center gap-2 font-display text-xl font-semibold text-highlighted">
                 <UIcon :name="b.i" class="size-5 text-marca-600 dark:text-marca-300" />{{ b.t }}
               </p>
-              <p class="justificado mt-2 whitespace-pre-line text-[15px] leading-relaxed text-muted">
+              <p class="justificado mt-2 max-w-[90ch] whitespace-pre-line text-[15px] leading-relaxed text-muted">
                 {{ b.v }}
               </p>
             </div>

@@ -7,7 +7,9 @@ import type { z } from 'zod'
 import { Prisma } from '../generated/prisma/client'
 import { distanciaKm, type buscarMedicosQuery, type FichaMedicaDatos } from '../../shared/schemas/directorio-medico'
 import { slugPersona } from '../../shared/organizacion'
+import { NECESIDADES_SALUD, necesidadPorId } from '../../shared/necesidades-salud'
 import { auditar, type ContextoAuditoria } from '../utils/auditoria'
+import { resumenResenas } from './resenas'
 import { prisma, type Tx } from '../utils/prisma'
 
 /** Cargo vigente en un órgano de la propia Federación (mesa directiva, consejo consultivo…). */
@@ -17,7 +19,7 @@ const CARGO_FEDERACION: Prisma.NombramientoWhereInput = { estado: 'VIGENTE', car
  * Quiénes aparecen en el directorio médico: perfil validado y publicado, y afiliación a la
  * Federación por un colegio (membresía activa) o por un cargo vigente en ella.
  */
-const PUBLICO: Prisma.UsuarioWhereInput = {
+export const PUBLICO: Prisma.UsuarioWhereInput = {
   activo: true,
   perfil: { is: { publicarDirectorio: true, estadoValidacion: 'VALIDADO', slug: { not: null } } },
   OR: [
@@ -81,6 +83,14 @@ async function idsPorTexto(q: string): Promise<string[]> {
   return filas.map(f => f.id)
 }
 
+/** Primer tramo de un texto, cortado en la última palabra completa. */
+function resumir(t: string | null, max: number) {
+  const limpio = t?.replace(/\s+/g, ' ').trim()
+  if (!limpio) return null
+  if (limpio.length <= max) return limpio
+  return `${limpio.slice(0, limpio.lastIndexOf(' ', max))}…`
+}
+
 /**
  * Búsqueda del directorio. El directorio es pequeño (cientos de médicos), así que se leen todos
  * los que coinciden y se ordenan aquí: por cercanía si el paciente compartió su ubicación, o
@@ -91,6 +101,11 @@ export async function buscarMedicos(q: z.output<typeof buscarMedicosQuery>) {
   const and: Prisma.UsuarioWhereInput[] = [PUBLICO]
   if (q.q) and.push({ id: { in: await idsPorTexto(q.q) } })
   if (q.especialidadId) and.push({ perfil: { is: { especialidadId: q.especialidadId } } })
+  if (q.necesidad) {
+    // Lo que le preocupa al paciente → especialidades o subespecialidades que lo atienden.
+    const nombres = necesidadPorId(q.necesidad)?.especialidades ?? []
+    and.push({ perfil: { is: { OR: [{ especialidad: { nombre: { in: nombres } } }, { subespecialidad: { nombre: { in: nombres } } }] } } })
+  }
   if (q.municipioId) {
     and.push({ perfil: { is: { OR: [{ consultorios: { some: { municipioId: q.municipioId } } }, { municipioId: q.municipioId }] } } })
   }
@@ -100,15 +115,15 @@ export async function buscarMedicos(q: z.output<typeof buscarMedicosQuery>) {
     orderBy: [{ apellidoPaterno: 'asc' }, { apellidoMaterno: 'asc' }, { nombre: 'asc' }],
     take: 2000,
     select: {
-      nombre: true, apellidoPaterno: true, apellidoMaterno: true, profesion: true,
+      id: true, nombre: true, apellidoPaterno: true, apellidoMaterno: true, profesion: true,
       perfil: {
         select: {
-          slug: true, fotoId: true, servicios: true, sitioWeb: true,
+          slug: true, fotoId: true, servicios: true, sitioWeb: true, semblanza: true,
           especialidad: { select: { nombre: true } }, subespecialidad: { select: { nombre: true } },
           municipio: { select: { nombre: true } },
           consultorios: {
             orderBy: { orden: 'asc' },
-            select: { id: true, nombre: true, direccion: true, telefono: true, whatsapp: true, latitud: true, longitud: true, municipio: { select: { nombre: true } } },
+            select: { id: true, nombre: true, direccion: true, colonia: true, horario: true, telefono: true, whatsapp: true, latitud: true, longitud: true, municipio: { select: { nombre: true } } },
           },
         },
       },
@@ -116,6 +131,7 @@ export async function buscarMedicos(q: z.output<typeof buscarMedicosQuery>) {
     },
   })
 
+  const opiniones = await resumenResenas(filas.map(u => u.id))
   const yo: [number, number] | null = q.lat !== undefined && q.lng !== undefined ? [q.lat, q.lng] : null
   const medicos = filas.map((u) => {
     const p = u.perfil!
@@ -128,6 +144,9 @@ export async function buscarMedicos(q: z.output<typeof buscarMedicosQuery>) {
     const contacto = (cercano && (cercano.telefono || cercano.whatsapp) ? cercano : null) ?? consultorios.find(c => c.telefono || c.whatsapp)
     const municipios = [...new Set(consultorios.map(c => c.municipio.nombre))]
     const especialidad = p.especialidad?.nombre ?? null
+    const servicios = p.servicios?.split('\n').filter(Boolean) ?? []
+    // Consultorio que se muestra al abrir la fila: el más cercano, el de contacto o el primero.
+    const donde = cercano ?? contacto ?? consultorios[0] ?? null
     return {
       slug: p.slug!,
       nombre: nombreDe(u),
@@ -136,13 +155,19 @@ export async function buscarMedicos(q: z.output<typeof buscarMedicosQuery>) {
       especialidad,
       subespecialidad: p.subespecialidad?.nombre ?? null,
       municipios: municipios.length ? municipios : (p.municipio ? [p.municipio.nombre] : []),
-      servicios: (p.servicios?.split('\n') ?? []).slice(0, 4),
+      servicios: servicios.slice(0, 6),
+      totalServicios: servicios.length,
+      /** Inicio de la semblanza, para presentar al médico en la fila abierta. */
+      presentacion: resumir(p.semblanza, 220),
+      consultorio: donde ? { nombre: donde.nombre, direccion: [donde.direccion, donde.colonia && `Col. ${donde.colonia}`].filter(Boolean).join(', '), municipio: donde.municipio.nombre, horario: donde.horario } : null,
       consultorios: consultorios.length,
       sitioWeb: p.sitioWeb,
       /** Consultorio más cercano al paciente (si compartió su ubicación y el consultorio tiene la suya). */
       cercano: cercano ? { nombre: cercano.nombre, direccion: cercano.direccion, municipio: cercano.municipio.nombre, distanciaKm: Math.round(cercano.distanciaKm! * 10) / 10 } : null,
       telefono: contacto?.telefono ?? null,
       whatsapp: contacto?.whatsapp ?? null,
+      /** Opiniones publicadas de pacientes (promedio de 1 a 5 y cuántas). */
+      opiniones: opiniones.get(u.id) ?? null,
       colegios: u.membresias.map(m => ({ nombre: m.organizacion.siglas || m.organizacion.nombre, slug: m.organizacion.slug })),
       puntos: consultorios.flatMap(c => (c.latitud !== null && c.longitud !== null
         ? [{ id: c.id, lat: c.latitud, lng: c.longitud, nombre: c.nombre, direccion: c.direccion, municipio: c.municipio.nombre }]
@@ -170,7 +195,7 @@ export async function fichaMedico(slug: string) {
   const u = await prisma.usuario.findFirst({
     where: { AND: [PUBLICO, { perfil: { is: { slug } } }] },
     select: {
-      nombre: true, apellidoPaterno: true, apellidoMaterno: true, profesion: true,
+      id: true, nombre: true, apellidoPaterno: true, apellidoMaterno: true, profesion: true,
       perfil: {
         select: {
           slug: true, fotoId: true, semblanza: true, servicios: true, sitioWeb: true, validadoEn: true, actualizadoEn: true,
@@ -203,11 +228,23 @@ export async function fichaMedico(slug: string) {
     consultorios: p.consultorios,
     colegios: u.membresias.map(m => ({ nombre: m.organizacion.nombre, siglas: m.organizacion.siglas, slug: m.organizacion.slug })),
     actualizadoEn: p.actualizadoEn,
+    /** Opiniones publicadas de pacientes (promedio de 1 a 5 y cuántas). */
+    opiniones: (await resumenResenas([u.id])).get(u.id) ?? null,
   }
 }
 export type FichaMedicoDto = Awaited<ReturnType<typeof fichaMedico>>
 
-/** Especialidades y municipios con al menos un médico publicado (para los filtros). */
+/** Dirección legible de una especialidad o municipio: «Tuxtla Gutiérrez» → «tuxtla-gutierrez». */
+export const slugTexto = (t: string) =>
+  t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+interface Opcion { id: string, slug: string, nombre: string, total: number }
+
+/**
+ * Especialidades y municipios con al menos un médico publicado (para los filtros), y qué
+ * especialidades hay en cada municipio: con eso se arman las páginas por especialidad y
+ * municipio (/medicos/especialidad/…, /medicos/municipio/…). Sólo existen las que tienen médicos.
+ */
 export async function filtrosDirectorio() {
   const filas = await prisma.usuario.findMany({
     where: PUBLICO,
@@ -215,28 +252,91 @@ export async function filtrosDirectorio() {
       perfil: {
         select: {
           especialidad: { select: { id: true, nombre: true } },
+          subespecialidad: { select: { nombre: true } },
           municipio: { select: { id: true, nombre: true } },
           consultorios: { select: { municipio: { select: { id: true, nombre: true } } } },
         },
       },
     },
   })
-  const especialidades = new Map<string, { id: string, nombre: string, total: number }>()
-  const municipios = new Map<string, { id: string, nombre: string, total: number }>()
-  const sumar = (m: typeof especialidades, x: { id: string, nombre: string }) => {
+  const especialidades = new Map<string, Opcion>()
+  const municipios = new Map<string, Opcion>()
+  /** «especialidadId|municipioId» → médicos. */
+  const pares = new Map<string, number>()
+  const sumar = (m: Map<string, Opcion>, x: { id: string, nombre: string }) => {
     const e = m.get(x.id)
     if (e) e.total++
-    else m.set(x.id, { ...x, total: 1 })
+    else m.set(x.id, { ...x, slug: slugTexto(x.nombre), total: 1 })
   }
+  const necesidades = new Map<string, number>()
   for (const { perfil: p } of filas) {
     if (!p) continue
     if (p.especialidad) sumar(especialidades, p.especialidad)
+    const suyas = [p.especialidad?.nombre, p.subespecialidad?.nombre]
+    for (const n of NECESIDADES_SALUD) {
+      if (n.especialidades.some(e => suyas.includes(e))) necesidades.set(n.id, (necesidades.get(n.id) ?? 0) + 1)
+    }
     const ms = p.consultorios.length ? p.consultorios.map(c => c.municipio) : (p.municipio ? [p.municipio] : [])
-    for (const m of new Map(ms.map(x => [x.id, x])).values()) sumar(municipios, m)
+    for (const m of new Map(ms.map(x => [x.id, x])).values()) {
+      sumar(municipios, m)
+      if (p.especialidad) pares.set(`${p.especialidad.id}|${m.id}`, (pares.get(`${p.especialidad.id}|${m.id}`) ?? 0) + 1)
+    }
   }
-  const ordenar = (m: typeof especialidades) => [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  return { total: filas.length, especialidades: ordenar(especialidades), municipios: ordenar(municipios) }
+  const ordenar = (m: Map<string, Opcion>) => [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  return {
+    total: filas.length,
+    especialidades: ordenar(especialidades),
+    municipios: ordenar(municipios),
+    /** «¿Qué le preocupa?» con médicos que lo atienden, en el orden del catálogo. */
+    necesidades: NECESIDADES_SALUD.filter(n => necesidades.has(n.id)).map(n => ({ id: n.id, texto: n.texto, corto: n.corto, icono: n.icono, total: necesidades.get(n.id)! })),
+    combinaciones: [...pares].map(([k, total]) => {
+      const [e, m] = k.split('|') as [string, string]
+      return { especialidad: especialidades.get(e)!.slug, municipio: municipios.get(m)!.slug, total }
+    }),
+  }
 }
+export type FiltrosDirectorioDto = Awaited<ReturnType<typeof filtrosDirectorio>>
+
+/**
+ * Página de una especialidad, de un municipio o de ambos («Dermatología en Tuxtla Gutiérrez»):
+ * los médicos que coinciden, sus consultorios para el mapa y enlaces a las páginas vecinas.
+ * 404 si la especialidad o el municipio no existen o no tienen médicos publicados.
+ */
+export async function seccionDirectorio(slugs: { especialidad?: string, municipio?: string }) {
+  const f = await filtrosDirectorio()
+  const especialidad = slugs.especialidad ? f.especialidades.find(e => e.slug === slugs.especialidad) : null
+  const municipio = slugs.municipio ? f.municipios.find(m => m.slug === slugs.municipio) : null
+  const noHay = () => createError({ statusCode: 404, message: 'No hay médicos publicados en esta sección del directorio' })
+  if (especialidad === undefined || municipio === undefined) throw noHay()
+
+  const r = await buscarMedicos({ especialidadId: especialidad?.id, municipioId: municipio?.id, pagina: 1, porPagina: 500 })
+  if (!r.total) throw noHay()
+
+  const de = (o: Opcion | null | undefined) => (o ? { id: o.id, slug: o.slug, nombre: o.nombre } : null)
+  // Vecinas: la misma especialidad en otros municipios (en la página de la especialidad sola, sus
+  // municipios si son varios: con uno, la combinada repetiría esta) y otras especialidades del municipio.
+  const otrosMunicipios = especialidad
+    ? f.combinaciones.filter(c => c.especialidad === especialidad.slug && c.municipio !== municipio?.slug)
+        .map(c => ({ ...de(f.municipios.find(m => m.slug === c.municipio))!, total: c.total }))
+    : []
+  if (!municipio && otrosMunicipios.length < 2) otrosMunicipios.length = 0
+  const otrasEspecialidades = municipio
+    ? f.combinaciones.filter(c => c.municipio === municipio.slug && c.especialidad !== especialidad?.slug)
+        .map(c => ({ ...de(f.especialidades.find(e => e.slug === c.especialidad))!, total: c.total }))
+    : f.especialidades.filter(e => e.slug !== especialidad?.slug).map(e => ({ ...de(e)!, total: e.total }))
+  const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre, 'es')
+
+  return {
+    especialidad: de(especialidad),
+    municipio: de(municipio),
+    total: r.total,
+    medicos: r.datos,
+    puntos: r.puntos,
+    otrosMunicipios: otrosMunicipios.sort(porNombre),
+    otrasEspecialidades: otrasEspecialidades.sort(porNombre),
+  }
+}
+export type SeccionDirectorioDto = Awaited<ReturnType<typeof seccionDirectorio>>
 
 /** Fichas publicadas, para el mapa del sitio. */
 export async function slugsMedicos() {

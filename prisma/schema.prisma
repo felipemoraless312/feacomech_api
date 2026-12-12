@@ -233,18 +233,20 @@ model Usuario {
   creadoEn            DateTime  @default(now())
   actualizadoEn       DateTime  @updatedAt
 
-  roles             UsuarioRol[]        @relation("RolDelUsuario")
-  rolesAsignados    UsuarioRol[]        @relation("RolAsignadoPor")
-  auditoria         Auditoria[]
-  perfil            PerfilProfesional?  @relation("PerfilDelUsuario")
-  perfilesValidados PerfilProfesional[] @relation("PerfilValidadoPor")
-  sesiones          Sesion[]
-  tokens            TokenAcceso[]
-  notificaciones    Notificacion[]
-  archivosSubidos   Archivo[]
-  solicitudesDirectorio  SolicitudDirectorio[] @relation("SolicitudDirectorioDelUsuario")
-  solicitudesRevisadas   SolicitudDirectorio[] @relation("SolicitudDirectorioRevisadaPor")
-  solicitudesVistoBueno  SolicitudDirectorio[] @relation("SolicitudDirectorioVistoBueno")
+  roles                 UsuarioRol[]          @relation("RolDelUsuario")
+  rolesAsignados        UsuarioRol[]          @relation("RolAsignadoPor")
+  auditoria             Auditoria[]
+  perfil                PerfilProfesional?    @relation("PerfilDelUsuario")
+  perfilesValidados     PerfilProfesional[]   @relation("PerfilValidadoPor")
+  sesiones              Sesion[]
+  tokens                TokenAcceso[]
+  notificaciones        Notificacion[]
+  archivosSubidos       Archivo[]
+  solicitudesDirectorio SolicitudDirectorio[] @relation("SolicitudDirectorioDelUsuario")
+  solicitudesRevisadas  SolicitudDirectorio[] @relation("SolicitudDirectorioRevisadaPor")
+  solicitudesVistoBueno SolicitudDirectorio[] @relation("SolicitudDirectorioVistoBueno")
+  resenas               ResenaMedico[]        @relation("ResenasDelMedico")
+  resenasRevisadas      ResenaMedico[]        @relation("ResenaRevisadaPor")
 
   membresias              Membresia[]              @relation("MembresiaDelUsuario")
   membresiasSolicitadas   Membresia[]              @relation("MembresiaSolicitadaPor")
@@ -341,44 +343,44 @@ model Especialidad {
 /// Datos profesionales del usuario (uno a uno). Todo es opcional: el personal
 /// administrativo de la Federación puede no tener cédula.
 model PerfilProfesional {
-  usuarioId          String           @id @db.Uuid
-  cedulaProfesional  String?
-  especialidadId     String?          @db.Uuid
-  subespecialidadId  String?          @db.Uuid
-  cedulaEspecialidad String?
+  usuarioId            String           @id @db.Uuid
+  cedulaProfesional    String?
+  especialidadId       String?          @db.Uuid
+  subespecialidadId    String?          @db.Uuid
+  cedulaEspecialidad   String?
   /// Municipio donde ejerce (para el censo estatal).
-  municipioId        String?          @db.Uuid
-  institucionTrabajo String?
+  municipioId          String?          @db.Uuid
+  institucionTrabajo   String?
   /// El usuario autoriza mostrar su institución de trabajo (directorio y censo detallado).
-  mostrarInstitucion Boolean          @default(false)
-  cargoInstitucional String?
-  fotoId             String?          @unique @db.Uuid
+  mostrarInstitucion   Boolean          @default(false)
+  cargoInstitucional   String?
+  fotoId               String?          @unique @db.Uuid
   /// Consentimiento para aparecer en el directorio público (nombre, especialidad, foto).
-  publicarDirectorio Boolean          @default(false)
-  consentimientoEn   DateTime?
-  estadoValidacion   EstadoValidacion @default(PENDIENTE)
-  validadoPorId      String?          @db.Uuid
-  validadoEn         DateTime?
-  motivoRechazo      String?
+  publicarDirectorio   Boolean          @default(false)
+  consentimientoEn     DateTime?
+  estadoValidacion     EstadoValidacion @default(PENDIENTE)
+  validadoPorId        String?          @db.Uuid
+  validadoEn           DateTime?
+  motivoRechazo        String?
   /// Directorio médico (/medicos/<slug>): dirección de su ficha pública. Se asigna al guardar el perfil.
-  slug               String?          @unique
+  slug                 String?          @unique
   /// Semblanza para pacientes (texto libre, la escribe el médico).
-  semblanza          String?
+  semblanza            String?
   /// Servicios y padecimientos que atiende, uno por renglón.
-  servicios          String?
+  servicios            String?
   /// Sitio web propio del médico o de su clínica (https://…), enlazado desde su ficha pública.
-  sitioWeb           String?
+  sitioWeb             String?
   /// Alta en el directorio médico aprobada por la Federación (formulario público de registro):
   /// con esto la ficha se publica aunque el médico aún no tenga membresía en un colegio.
   directorioAprobadoEn DateTime?
-  actualizadoEn      DateTime         @updatedAt
-  consultorios       Consultorio[]
-  usuario            Usuario          @relation("PerfilDelUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
-  especialidad       Especialidad?    @relation("PerfilEspecialidad", fields: [especialidadId], references: [id])
-  subespecialidad    Especialidad?    @relation("PerfilSubespecialidad", fields: [subespecialidadId], references: [id])
-  foto               Archivo?         @relation(fields: [fotoId], references: [id])
-  validadoPor        Usuario?         @relation("PerfilValidadoPor", fields: [validadoPorId], references: [id])
-  municipio          Municipio?       @relation(fields: [municipioId], references: [id])
+  actualizadoEn        DateTime         @updatedAt
+  consultorios         Consultorio[]
+  usuario              Usuario          @relation("PerfilDelUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
+  especialidad         Especialidad?    @relation("PerfilEspecialidad", fields: [especialidadId], references: [id])
+  subespecialidad      Especialidad?    @relation("PerfilSubespecialidad", fields: [subespecialidadId], references: [id])
+  foto                 Archivo?         @relation(fields: [fotoId], references: [id])
+  validadoPor          Usuario?         @relation("PerfilValidadoPor", fields: [validadoPorId], references: [id])
+  municipio            Municipio?       @relation(fields: [municipioId], references: [id])
 
   @@index([especialidadId])
   @@index([estadoValidacion])
@@ -422,26 +424,26 @@ model Consultorio {
 /// Archivo subido. Se guarda fuera de public/ (carpeta almacen/) con nombre aleatorio y se
 /// entrega por /api/archivos/:id, que revisa la visibilidad.
 model Archivo {
-  id               String              @id @default(uuid(7)) @db.Uuid
+  id               String               @id @default(uuid(7)) @db.Uuid
   nombreOriginal   String
   mime             String
   tamano           Int
-  ruta             String              @unique // relativa a la carpeta de almacenamiento
+  ruta             String               @unique // relativa a la carpeta de almacenamiento
   sha256           String
-  visibilidad      VisibilidadArchivo  @default(AUTENTICADO)
-  subidoPorId      String?             @db.Uuid
-  creadoEn         DateTime            @default(now())
-  subidoPor        Usuario?            @relation(fields: [subidoPorId], references: [id])
+  visibilidad      VisibilidadArchivo   @default(AUTENTICADO)
+  subidoPorId      String?              @db.Uuid
+  creadoEn         DateTime             @default(now())
+  subidoPor        Usuario?             @relation(fields: [subidoPorId], references: [id])
   fotoDePerfil     PerfilProfesional?
   fotoDeSolicitud  SolicitudDirectorio?
   logoDe           Organizacion?
-  fotoNombramiento Nombramiento?       @relation("FotoNombramiento")
-  portadaNoticia   Noticia?            @relation("PortadaNoticia")
-  fotoNoticia      FotoNoticia?        @relation("FotoNoticia")
-  logoVinculo      Vinculo?            @relation("LogoVinculo")
-  portadaEvento    Evento?             @relation("PortadaEvento")
-  adjuntoComunidad AdjuntoPublicacion? @relation("AdjuntoComunidad")
-  documento        Documento?          @relation("ArchivoDocumento")
+  fotoNombramiento Nombramiento?        @relation("FotoNombramiento")
+  portadaNoticia   Noticia?             @relation("PortadaNoticia")
+  fotoNoticia      FotoNoticia?         @relation("FotoNoticia")
+  logoVinculo      Vinculo?             @relation("LogoVinculo")
+  portadaEvento    Evento?              @relation("PortadaEvento")
+  adjuntoComunidad AdjuntoPublicacion?  @relation("AdjuntoComunidad")
+  documento        Documento?           @relation("ArchivoDocumento")
 }
 
 // Contenido de los archivos cuando el almacenamiento es la base de datos (despliegues sin
@@ -548,36 +550,36 @@ model Parametro {
 /// Colegio o asociación médica. `estadoAfiliacion` es el estado vigente; el historial
 /// está en AfiliacionOrganizacion.
 model Organizacion {
-  id                String                   @id @default(uuid(7)) @db.Uuid
-  tipo              TipoOrganizacion
-  nombre            String // nombre oficial
-  siglas            String?
-  slug              String                   @unique // página pública: /directorio/<slug>
-  descripcion       String?
-  fechaConstitucion DateTime?                @db.Date
-  municipio         String?
-  direccion         String?
-  telefono          String?
-  email             String?
-  sitioWeb          String?
-  logoId            String?                  @unique @db.Uuid
-  estadoAfiliacion  EstadoAfiliacion         @default(EN_TRAMITE)
+  id                    String                   @id @default(uuid(7)) @db.Uuid
+  tipo                  TipoOrganizacion
+  nombre                String // nombre oficial
+  siglas                String?
+  slug                  String                   @unique // página pública: /directorio/<slug>
+  descripcion           String?
+  fechaConstitucion     DateTime?                @db.Date
+  municipio             String?
+  direccion             String?
+  telefono              String?
+  email                 String?
+  sitioWeb              String?
+  logoId                String?                  @unique @db.Uuid
+  estadoAfiliacion      EstadoAfiliacion         @default(EN_TRAMITE)
   /// Aparece en el directorio público (sólo si además está AFILIADA).
-  publica           Boolean                  @default(true)
-  creadoEn          DateTime                 @default(now())
-  actualizadoEn     DateTime                 @updatedAt
-  logo              Archivo?                 @relation(fields: [logoId], references: [id])
-  afiliaciones      AfiliacionOrganizacion[]
-  membresias        Membresia[]
-  roles             UsuarioRol[]
-  solicitudesCambio SolicitudCambio[]
-  organos           Organo[]
-  periodos          Periodo[]
-  procedenciaDe     Nombramiento[]           @relation("Procedencia")
-  noticias          Noticia[]
-  eventos           Evento[]
-  grupo             Grupo?
-  documentos        Documento[]
+  publica               Boolean                  @default(true)
+  creadoEn              DateTime                 @default(now())
+  actualizadoEn         DateTime                 @updatedAt
+  logo                  Archivo?                 @relation(fields: [logoId], references: [id])
+  afiliaciones          AfiliacionOrganizacion[]
+  membresias            Membresia[]
+  roles                 UsuarioRol[]
+  solicitudesCambio     SolicitudCambio[]
+  organos               Organo[]
+  periodos              Periodo[]
+  procedenciaDe         Nombramiento[]           @relation("Procedencia")
+  noticias              Noticia[]
+  eventos               Evento[]
+  grupo                 Grupo?
+  documentos            Documento[]
   solicitudesDirectorio SolicitudDirectorio[]
 
   @@index([tipo, estadoAfiliacion])
@@ -1356,37 +1358,82 @@ enum EstadoSolicitudDirectorio {
 /// (o completa) su cuenta y su ficha del directorio.
 /// Los datos fiscales sólo viven aquí: nunca se publican.
 model SolicitudDirectorio {
-  id              String                    @id @default(uuid(7)) @db.Uuid
-  estado          EstadoSolicitudDirectorio @default(PENDIENTE)
-  nombre          String
-  apellidoPaterno String
-  apellidoMaterno String?
+  id                   String                    @id @default(uuid(7)) @db.Uuid
+  estado               EstadoSolicitudDirectorio @default(PENDIENTE)
+  nombre               String
+  apellidoPaterno      String
+  apellidoMaterno      String?
   /// En minúsculas y sin espacios.
-  correo          String
-  telefono        String
-  cedula          String
+  correo               String
+  telefono             String
+  cedula               String
   /// Todo lo capturado, ya validado (shared/schemas/registro-directorio.ts).
-  datos           Json
+  datos                Json
   /// Foto para la ficha: RESTRINGIDA hasta que se aprueba (entonces pasa a PÚBLICA).
-  fotoId          String?                   @unique @db.Uuid
-  ip              String?
-  creadoEn        DateTime                  @default(now())
-  revisadaEn      DateTime?
-  revisadaPorId   String?                   @db.Uuid
-  motivoRechazo   String?
+  fotoId               String?                   @unique @db.Uuid
+  ip                   String?
+  creadoEn             DateTime                  @default(now())
+  revisadaEn           DateTime?
+  revisadaPorId        String?                   @db.Uuid
+  motivoRechazo        String?
   /// Cuenta creada o completada al aprobar.
-  usuarioId       String?                   @db.Uuid
+  usuarioId            String?                   @db.Uuid
   /// Colegio que eligió el médico: su presidencia da el primer visto bueno.
-  organizacionId       String?              @db.Uuid
+  organizacionId       String?                   @db.Uuid
   colegioRevisadaEn    DateTime?
-  colegioRevisadaPorId String?              @db.Uuid
-  foto            Archivo?                  @relation(fields: [fotoId], references: [id])
-  revisadaPor     Usuario?                  @relation("SolicitudDirectorioRevisadaPor", fields: [revisadaPorId], references: [id])
-  usuario         Usuario?                  @relation("SolicitudDirectorioDelUsuario", fields: [usuarioId], references: [id])
-  colegioRevisadaPor Usuario?               @relation("SolicitudDirectorioVistoBueno", fields: [colegioRevisadaPorId], references: [id])
-  organizacion    Organizacion?             @relation(fields: [organizacionId], references: [id], onDelete: SetNull)
+  colegioRevisadaPorId String?                   @db.Uuid
+  foto                 Archivo?                  @relation(fields: [fotoId], references: [id])
+  revisadaPor          Usuario?                  @relation("SolicitudDirectorioRevisadaPor", fields: [revisadaPorId], references: [id])
+  usuario              Usuario?                  @relation("SolicitudDirectorioDelUsuario", fields: [usuarioId], references: [id])
+  colegioRevisadaPor   Usuario?                  @relation("SolicitudDirectorioVistoBueno", fields: [colegioRevisadaPorId], references: [id])
+  organizacion         Organizacion?             @relation(fields: [organizacionId], references: [id], onDelete: SetNull)
 
   @@index([estado, creadoEn])
   @@index([organizacionId, estado])
   @@index([correo])
+}
+
+// -----------------------------------------------------------------------------
+//  RESEÑAS DE PACIENTES (directorio médico)
+// -----------------------------------------------------------------------------
+
+enum EstadoResena {
+  SIN_CONFIRMAR // el paciente aún no abre el enlace que le llegó por correo
+  PUBLICADA
+  EN_REVISION // acumuló reportes: oculta hasta que la Federación decida
+  RETIRADA
+}
+
+/// Opinión de un paciente sobre un médico del directorio. Se publica al confirmar el correo; una
+/// por correo y médico (si vuelve a escribir, la nueva reemplaza a la anterior y se publica al confirmarla).
+/// El correo nunca se publica: sólo sirve para confirmar y evitar reseñas repetidas.
+model ResenaMedico {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  medicoId      String       @db.Uuid
+  medico        Usuario      @relation("ResenasDelMedico", fields: [medicoId], references: [id], onDelete: Cascade)
+  correo        String // minúsculas
+  nombre        String // como firma el paciente
+  calificacion  Int // 1 a 5
+  trato         Int?
+  puntualidad   Int?
+  claridad      Int? // explica con claridad
+  comentario    String?
+  estado        EstadoResena @default(SIN_CONFIRMAR)
+  /// Enlace de confirmación (sha256 del token); se borra al usarlo.
+  tokenHash     String?      @unique
+  expiraEn      DateTime?
+  confirmadaEn  DateTime?
+  reportes      Int          @default(0)
+  /// Huella irreversible de quien la escribió (no se guarda la IP).
+  huella        String
+  revisadaPorId String?      @db.Uuid
+  revisadaPor   Usuario?     @relation("ResenaRevisadaPor", fields: [revisadaPorId], references: [id], onDelete: SetNull)
+  revisadaEn    DateTime?
+  motivoRetiro  String?
+  creadaEn      DateTime     @default(now())
+  actualizadoEn DateTime     @updatedAt
+
+  @@unique([medicoId, correo])
+  @@index([medicoId, estado])
+  @@index([estado, actualizadoEn])
 }

@@ -59,6 +59,7 @@ export const CATALOGO_PERMISOS = {
   'noticia.administrar': { grupo: 'Noticias', descripcion: 'Aprobar, publicar y retirar noticias del portal', alcances: T },
   'contenido.administrar': { grupo: 'Portal público', descripcion: 'Editar páginas institucionales, vinculación y datos de contacto', alcances: T },
   'contacto.ver': { grupo: 'Portal público', descripcion: 'Consultar mensajes del formulario de contacto', alcances: T },
+  'resena.moderar': { grupo: 'Portal público', descripcion: 'Revisar las opiniones de pacientes reportadas en el directorio médico', alcances: T },
 
   // Eventos
   'evento.gestionar': { grupo: 'Eventos', descripcion: 'Crear y editar eventos, inscripciones y asistencia', alcances: TO },

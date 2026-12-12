@@ -34,7 +34,7 @@
             <UIcon name="i-lucide-clock" class="size-4 text-acento-300" />Unos 5 minutos
           </li>
           <li class="flex items-center gap-2">
-            <UIcon name="i-lucide-shield-check" class="size-4 text-acento-300" />La Federación revisa sus datos antes de publicarlos
+            <UIcon name="i-lucide-shield-check" class="size-4 text-acento-300" />Su colegio y la Federación revisan sus datos antes de publicarlos
           </li>
         </ul>
       </UContainer>
@@ -50,9 +50,11 @@
           Recibimos sus datos, {{ form.titulo }} {{ form.apellidoPaterno }}
         </h2>
         <p class="mx-auto mt-3 max-w-md leading-relaxed text-toned">
-          La Federación revisará su cédula y su información.
           <template v-if="form.apareceDirectorio">
-            Cuando su ficha esté publicada aparecerá en el directorio médico;
+            Primero la presidencia de su colegio confirma que usted es integrante; después la Federación revisa sus cédulas. Al aprobarse, su ficha aparecerá en el directorio médico y en la página de su colegio;
+          </template>
+          <template v-else>
+            La Federación revisará su cédula y su información;
           </template>
           si falta algo, le escribiremos a <strong class="text-highlighted">{{ form.correo }}</strong>.
         </p>
@@ -606,7 +608,9 @@ import type { CatalogosRegistroDto } from '~~/server/services/registro-directori
 definePageMeta({ layout: 'default' })
 // En el celular las acciones van fijas abajo: que los campos enfocados no queden debajo de ellas.
 useHead({ htmlAttrs: { class: 'con-barra-inferior' } })
-useSeoMeta({ title: 'Registro de médicos', description: 'Médicos de Chiapas: registre sus datos profesionales en la FEACOMECH y, si lo desea, aparezca en el directorio médico. Sin costo.' })
+// El enlace no es público: la Federación lo envía por correo a quien lo pide en Contacto. Por eso
+// no se indexa ni aparece en el mapa del sitio (tampoco en robots.txt, que lo anunciaría).
+useSeoMeta({ title: 'Registro de médicos', description: 'Médicos de Chiapas: registre sus datos profesionales en la FEACOMECH y, si lo desea, aparezca en el directorio médico. Sin costo.', robots: 'noindex, nofollow' })
 useCompartir({ titulo: 'Registro de médicos de Chiapas', descripcion: 'Registre sus datos profesionales en la FEACOMECH y aparezca en el directorio médico. Sin costo, en unos 5 minutos.' })
 
 type IdPaso = 'personales' | 'profesion' | 'contacto' | 'trabajo' | 'directorio' | 'ficha' | 'enviar'

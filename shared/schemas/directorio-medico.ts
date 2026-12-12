@@ -57,6 +57,8 @@ export const buscarMedicosQuery = z.object({
   q: z.string().trim().max(80).optional(),
   especialidadId: z.uuid().optional(),
   municipioId: z.uuid().optional(),
+  /** «¿Qué le preocupa?» (shared/necesidades-salud.ts): especialidades o subespecialidades que lo atienden. */
+  necesidad: z.string().trim().max(40).optional(),
   /** Ubicación del paciente: ordena por cercanía y muestra la distancia. */
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),

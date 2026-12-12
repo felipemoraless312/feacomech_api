@@ -24,11 +24,15 @@ const props = withDefaults(defineProps<{
   puntos: PuntoMapa[]
   yo?: [number, number] | null
   seleccionado?: string | null
+  /** Médico que el paciente señala en la lista (cursor encima): su pin se agranda y pasa al frente. */
+  resaltado?: string | null
   /** Tocar el mapa fija «mi zona» (emite `zona`). */
   permitirZona?: boolean
   /** Sin enlaces a la ficha en las ventanas (en la propia ficha del médico). */
   sinEnlaces?: boolean
-}>(), { yo: null, seleccionado: null, permitirZona: false, sinEnlaces: false })
+  /** Ventana sobre el pin al tocarlo. En el celular el directorio muestra su propia tarjeta. */
+  globos?: boolean
+}>(), { yo: null, seleccionado: null, resaltado: null, permitirZona: false, sinEnlaces: false, globos: true })
 const emit = defineEmits<{ zona: [[number, number]], seleccionar: [string] }>()
 
 const contenedor = useTemplateRef<HTMLDivElement>('contenedor')
@@ -86,7 +90,8 @@ function dibujarPuntos(encuadrar: boolean) {
       icon: L.divIcon({ className: '', html: `<span class="pin-medico">${cara(p, 'pin-cara')}</span>`, iconSize: [46, 54], iconAnchor: [23, 52], popupAnchor: [0, -48] }),
       title: p.medico,
       keyboard: true,
-    }).bindPopup(ventana(p), { maxWidth: 280 })
+    })
+    if (props.globos) m.bindPopup(ventana(p), { maxWidth: 280 })
     m.on('click', () => emit('seleccionar', p.slug))
     m.addTo(capaPuntos)
     marcadores.set(p.slug, [...(marcadores.get(p.slug) ?? []), m])
@@ -146,6 +151,7 @@ onBeforeUnmount(() => {
 
 const firma = computed(() => props.puntos.map(p => p.id).join(','))
 watch(firma, () => dibujarPuntos(true))
+watch(() => props.globos, () => dibujarPuntos(false))
 watch(() => props.yo, () => {
   dibujarYo()
   encuadrarTodo()
@@ -155,6 +161,17 @@ watch(() => props.seleccionado, (slug) => {
   if (m && mapa) {
     mapa.setView(m.getLatLng(), Math.max(mapa.getZoom(), 14), { animate: true })
     m.openPopup()
+  }
+})
+
+watch(() => props.resaltado, (slug, antes) => {
+  for (const m of (antes ? marcadores.get(antes) : null) ?? []) {
+    m.getElement()?.classList.remove('pin-resaltado')
+    m.setZIndexOffset(0)
+  }
+  for (const m of (slug ? marcadores.get(slug) : null) ?? []) {
+    m.getElement()?.classList.add('pin-resaltado')
+    m.setZIndexOffset(1000)
   }
 })
 

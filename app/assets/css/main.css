@@ -516,6 +516,8 @@
 }
 .leaflet-marker-icon:hover .pin-medico, .leaflet-marker-icon:focus-visible .pin-medico { transform: rotate(-45deg) scale(1.12); }
 .leaflet-marker-icon:hover { z-index: 1000 !important; }
+/* Pin del médico que el paciente señala en la lista: más grande y en cobre. */
+.pin-resaltado .pin-medico { transform: rotate(-45deg) scale(1.22); background: var(--color-acento-500); }
 .pin-cara {
   position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
   border-radius: 9999px; object-fit: cover; transform: rotate(45deg); background: #fff;

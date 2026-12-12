@@ -2,7 +2,7 @@
 // (noticias publicadas, eventos publicados, colegios afiliados y fichas del directorio médico).
 import { PERSONAS } from '~~/shared/organizacion'
 import { urlPublica } from '~~/server/utils/correo'
-import { slugsMedicos } from '~~/server/services/directorio-medico'
+import { filtrosDirectorio, slugsMedicos } from '~~/server/services/directorio-medico'
 
 const FIJAS = [
   '/', '/organizacion', '/federacion', '/expresidentes', '/admision', '/beneficios', '/directorio',
@@ -14,11 +14,12 @@ const FIJAS = [
 const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 export default defineEventHandler(async (event) => {
-  const [noticias, eventos, organizaciones, medicos] = await Promise.all([
+  const [noticias, eventos, organizaciones, medicos, directorio] = await Promise.all([
     prisma.noticia.findMany({ where: { estado: 'PUBLICADA' }, select: { slug: true, actualizadoEn: true }, orderBy: { publicadaEn: 'desc' } }),
     prisma.evento.findMany({ where: { estado: 'PUBLICADO' }, select: { slug: true, actualizadoEn: true }, orderBy: { inicio: 'desc' } }),
     prisma.organizacion.findMany({ where: { estadoAfiliacion: 'AFILIADA', publica: true }, select: { slug: true, actualizadoEn: true }, orderBy: { nombre: 'asc' } }),
     slugsMedicos(),
+    filtrosDirectorio(),
   ])
 
   const urls: { ruta: string, fecha?: Date }[] = [
@@ -29,6 +30,13 @@ export default defineEventHandler(async (event) => {
     ...eventos.map(e => ({ ruta: `/eventos/${e.slug}`, fecha: e.actualizadoEn })),
     ...organizaciones.map(o => ({ ruta: `/directorio/${o.slug}`, fecha: o.actualizadoEn })),
     ...medicos.map(m => ({ ruta: `/medicos/${m.slug}`, fecha: m.actualizadoEn })),
+    // Páginas del directorio por especialidad, por municipio y por ambos (sólo las que tienen médicos).
+    ...directorio.especialidades.map(e => ({ ruta: `/medicos/especialidad/${e.slug}` })),
+    ...directorio.municipios.map(m => ({ ruta: `/medicos/municipio/${m.slug}` })),
+    // La combinada sólo si la especialidad está en varios municipios; si no, repetiría la de la especialidad.
+    ...directorio.combinaciones
+      .filter(c => directorio.combinaciones.filter(o => o.especialidad === c.especialidad).length > 1)
+      .map(c => ({ ruta: `/medicos/especialidad/${c.especialidad}/${c.municipio}` })),
   ]
 
   setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
