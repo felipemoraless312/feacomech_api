@@ -58,6 +58,38 @@
       </p>
     </div>
 
+    <!-- Fachada -->
+    <div>
+      <p class="font-medium text-highlighted">
+        Foto de la fachada <span class="text-sm font-normal text-muted">· opcional</span>
+      </p>
+      <p class="mt-0.5 text-sm text-muted">
+        Aparece en su ficha para que sus pacientes reconozcan el lugar al llegar. Que se vea la entrada o el letrero; evite que salgan personas o placas de autos.
+      </p>
+      <div v-if="fachadaUrl" class="mt-3 overflow-hidden rounded-2xl ring-1 ring-default">
+        <img :src="fachadaUrl" alt="Fachada del consultorio" class="aspect-[4/3] w-full object-cover sm:aspect-[16/9]">
+        <div class="flex flex-wrap gap-2 border-t border-default bg-elevated/50 p-2">
+          <UButton label="Cambiar foto" icon="i-lucide-image-up" size="sm" color="neutral" variant="soft" @click="selectorFachada?.click()" />
+          <UButton label="Quitar" icon="i-lucide-trash-2" size="sm" color="neutral" variant="ghost" @click="quitarFachada" />
+        </div>
+      </div>
+      <button
+        v-else
+        type="button"
+        class="mt-3 flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-default px-4 py-7 text-center text-muted transition hover:border-primary hover:text-primary disabled:opacity-60"
+        :disabled="procesandoFachada"
+        @click="selectorFachada?.click()"
+      >
+        <UIcon :name="procesandoFachada ? 'i-lucide-loader-circle' : 'i-lucide-store'" class="size-7" :class="{ 'animate-spin': procesandoFachada }" />
+        <span class="text-sm font-medium">{{ procesandoFachada ? 'Preparando la foto…' : 'Tomar o elegir una foto de la fachada' }}</span>
+      </button>
+      <input ref="selectorFachada" type="file" accept="image/*" class="hidden" @change="elegirFachada">
+      <p v-if="errorFachada" class="mt-2 flex items-start gap-1.5 text-sm text-warning">
+        <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
+        <span>{{ errorFachada }}</span>
+      </p>
+    </div>
+
     <!-- Horario -->
     <div>
       <p class="mb-3 font-medium text-highlighted">
@@ -86,6 +118,7 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core'
 import type { HorarioForm } from '#shared/schemas/registro-directorio'
+import { LADO_FACHADA, MAX_BYTES_FACHADA } from '#shared/schemas/directorio-medico'
 
 export interface ConsultorioForm {
   nombre: string, direccion: string, colonia: string, codigoPostal: string, municipioId: string
@@ -93,7 +126,44 @@ export interface ConsultorioForm {
 }
 
 const c = defineModel<ConsultorioForm>({ required: true })
+/** Foto de la fachada, ya reducida (no va en el borrador del navegador: es un archivo). */
+const fachada = defineModel<File | null>('fachada', { default: null })
 const props = defineProps<{ municipios: { id: string, nombre: string }[], errores: Record<string, string>, prefijo: string }>()
+
+// -- Fachada --------------------------------------------------------------------------------
+const selectorFachada = useTemplateRef<HTMLInputElement>('selectorFachada')
+const procesandoFachada = ref(false)
+const errorFachada = ref('')
+const fachadaUrl = ref('')
+watch(fachada, (f) => {
+  if (fachadaUrl.value) URL.revokeObjectURL(fachadaUrl.value)
+  fachadaUrl.value = f ? URL.createObjectURL(f) : ''
+}, { immediate: true })
+onBeforeUnmount(() => fachadaUrl.value && URL.revokeObjectURL(fachadaUrl.value))
+
+async function elegirFachada(e: Event) {
+  const archivo = (e.target as HTMLInputElement).files?.[0]
+  ;(e.target as HTMLInputElement).value = ''
+  if (!archivo) return
+  errorFachada.value = ''
+  procesandoFachada.value = true
+  try {
+    // Se reduce y se le quitan los metadatos (ubicación GPS del teléfono) antes de subirla.
+    const reducida = await reducirImagen(archivo, LADO_FACHADA, 0.82)
+    if (reducida.size > MAX_BYTES_FACHADA) throw new Error('grande')
+    fachada.value = new File([reducida], 'fachada.jpg', { type: 'image/jpeg' })
+  }
+  catch {
+    errorFachada.value = 'No pudimos usar esa imagen. Intente con otra foto (JPG o PNG).'
+  }
+  finally {
+    procesandoFachada.value = false
+  }
+}
+function quitarFachada() {
+  fachada.value = null
+  errorFachada.value = ''
+}
 
 const err = (campo: string) => props.errores[`${props.prefijo}.${campo}`]
 const opcionesMunicipio = computed(() => props.municipios.map(m => ({ label: m.nombre, value: m.id })))

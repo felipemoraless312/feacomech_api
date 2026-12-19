@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buscarMedicos, fichaMedico } from '../../server/services/directorio-medico'
-import { aprobarSolicitud, detalleSolicitud, enviarSolicitud, listarSolicitudes, rechazarSolicitud, vistoBuenoColegio } from '../../server/services/registro-directorio'
+import { aprobarSolicitud, detalleSolicitud, enviarSolicitud, fachadaSolicitud, listarSolicitudes, rechazarSolicitud, vistoBuenoColegio } from '../../server/services/registro-directorio'
 import type { Ambito } from '../../server/services/permisos'
 import { prisma } from '../../server/utils/prisma'
 import { buscarMedicosQuery } from '../../shared/schemas/directorio-medico'
@@ -30,6 +30,9 @@ function datos(municipioId: string, extra: Record<string, unknown> = {}) {
     ...extra,
   })
 }
+
+/** Una imagen JPEG mínima (basta la firma para el almacén). */
+const JPEG = Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0xFF, 0xD9])
 
 /** Federación (alcance total). */
 const FED: Ambito = { todas: true }
@@ -62,8 +65,8 @@ describe('registro en el directorio médico', () => {
   it('un mismo correo reemplaza su solicitud pendiente en lugar de duplicarla', async () => {
     const m = await municipio()
     const d = datos(m.id)
-    const a = await enviarSolicitud(d, null, null)
-    const b = await enviarSolicitud({ ...d, cedula: '7654321' }, null, null)
+    const a = await enviarSolicitud(d, null, [], null)
+    const b = await enviarSolicitud({ ...d, cedula: '7654321' }, null, [], null)
     expect(b).toEqual({ id: a.id, actualizada: true })
     const lista = await pendientes(d.correo)
     expect(lista.datos).toHaveLength(1)
@@ -74,7 +77,7 @@ describe('registro en el directorio médico', () => {
     const m = await municipio()
     const revisor = await crearUsuarioPrueba()
     const d = datos(m.id)
-    const { id } = await enviarSolicitud(d, null, '127.0.0.1')
+    const { id } = await enviarSolicitud(d, null, [], '127.0.0.1')
 
     const det = await detalleSolicitud(id, FED)
     expect(det).toMatchObject({ especialidad: d.especialidadOtra, cuentaExistente: null, curp: 'PERM900101MCSNRR09', apareceDirectorio: true })
@@ -103,7 +106,7 @@ describe('registro en el directorio médico', () => {
     const revisor = await crearUsuarioPrueba()
     const existente = await crearUsuarioPrueba()
     const d = datos(m.id, { correo: existente.email })
-    const { id } = await enviarSolicitud(d, null, null)
+    const { id } = await enviarSolicitud(d, null, [], null)
     expect((await detalleSolicitud(id, FED)).cuentaExistente).not.toBeNull()
     const r = await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
     expect(r.usuarioId).toBe(existente.id)
@@ -121,7 +124,7 @@ describe('registro en el directorio médico', () => {
       consultoriosPublicos: [1],
       institucion: 'Hospital de Prueba', municipioTrabajoId: m.id, direccionTrabajo: 'Blvd. Central 100', mostrarInstitucion: true,
     })
-    const { id } = await enviarSolicitud(d, null, null)
+    const { id } = await enviarSolicitud(d, null, [], null)
     const r = await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
     const f = await fichaMedico(r.slug!)
     expect(f.consultorios.map(c => c.direccion).sort()).toEqual(['Blvd. Central 100', 'Calle Dos 2'])
@@ -131,7 +134,7 @@ describe('registro en el directorio médico', () => {
     const m = await municipio()
     const revisor = await crearUsuarioPrueba()
     const d = datos(m.id, { apareceDirectorio: false, colegio: null, consultoriosPublicos: [], autorizaPublicar: false })
-    const { id } = await enviarSolicitud(d, null, null)
+    const { id } = await enviarSolicitud(d, null, [], null)
     expect((await pendientes(d.correo)).datos[0]).toMatchObject({ apareceDirectorio: false })
     await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
     const u = await prisma.usuario.findUniqueOrThrow({ where: { email: d.correo }, include: { perfil: true } })
@@ -144,7 +147,7 @@ describe('registro en el directorio médico', () => {
     const m = await municipio()
     const revisor = await crearUsuarioPrueba()
     const d = datos(m.id)
-    const { id } = await enviarSolicitud(d, null, null)
+    const { id } = await enviarSolicitud(d, null, [], null)
     await rechazarSolicitud(id, 'Cédula no encontrada en la SEP', FED, { ...ctxPrueba, usuarioId: revisor.id })
     expect(await detalleSolicitud(id, FED)).toMatchObject({ estado: 'RECHAZADA', motivoRechazo: 'Cédula no encontrada en la SEP' })
     expect(await prisma.usuario.findUnique({ where: { email: d.correo } })).toBeNull()
@@ -160,7 +163,7 @@ describe('registro en el directorio médico', () => {
     const federacion = await crearUsuarioPrueba()
     const m = await municipio()
     const d = datos(m.id)
-    const { id } = await enviarSolicitud(d, null, null)
+    const { id } = await enviarSolicitud(d, null, [], null)
     const vista = (v: string, a: Ambito) => listarSolicitudes(solicitudesDirectorioQuery.parse({ vista: v, q: d.correo }), a)
 
     // Primero la ve su colegio; la Federación la ve «en revisión del colegio» y otro colegio no la ve.
@@ -193,9 +196,42 @@ describe('registro en el directorio médico', () => {
     const presidente = await crearUsuarioPrueba()
     const m = await municipio()
     const d = datos(m.id)
-    const { id } = await enviarSolicitud(d, null, null)
+    const { id } = await enviarSolicitud(d, null, [], null)
     await vistoBuenoColegio(id, { todas: false, ids: [org.id] }, { ...ctxPrueba, usuarioId: presidente.id })
-    expect(await enviarSolicitud({ ...d, cedula: '7654321' }, null, null)).toEqual({ id, actualizada: true })
+    expect(await enviarSolicitud({ ...d, cedula: '7654321' }, null, [], null)).toEqual({ id, actualizada: true })
     expect(await detalleSolicitud(id, FED)).toMatchObject({ estado: 'PENDIENTE', colegioRevisadaEn: null, cedula: '7654321' })
+  })
+
+  it('la foto de la fachada se revisa restringida y se publica sólo con el consultorio elegido', async () => {
+    const m = await municipio()
+    const revisor = await crearUsuarioPrueba()
+    const ajena = await prisma.archivo.create({ data: { nombreOriginal: 'x.jpg', mime: 'image/jpeg', tamano: 4, ruta: `pruebas/${unico()}.jpg`, sha256: 'x', visibilidad: 'RESTRINGIDO' } })
+    const d = datos(m.id, {
+      consultorios: [
+        // Un id que mande el navegador se ignora: la fachada es sólo la que se adjunta.
+        { direccion: 'Calle Uno 1', municipioId: m.id, fachadaId: ajena.id },
+        { direccion: 'Calle Dos 2', municipioId: m.id },
+        { direccion: 'Calle Tres 3', municipioId: m.id },
+      ],
+      consultoriosPublicos: [1, 2],
+    })
+    const { id } = await enviarSolicitud(d, null, [JPEG, JPEG, null], null)
+    const det = await detalleSolicitud(id, FED)
+    const [uno, dos, tres] = det.consultorios.map(c => c.fachadaId)
+    expect(uno).not.toBe(ajena.id)
+    expect(uno).toBeTruthy()
+    expect(dos).toBeTruthy()
+    expect(tres).toBeNull()
+    expect(await prisma.archivo.findUniqueOrThrow({ where: { id: dos! } })).toMatchObject({ visibilidad: 'RESTRINGIDO' })
+    expect(await fachadaSolicitud(id, 1, FED)).toMatchObject({ mime: 'image/jpeg' })
+    await expect(fachadaSolicitud(id, 2, FED)).rejects.toMatchObject({ statusCode: 404 })
+
+    const r = await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
+    const f = await fichaMedico(r.slug!)
+    expect(f.consultorios.map(c => [c.direccion, c.fachadaId])).toEqual([['Calle Dos 2', dos], ['Calle Tres 3', null]])
+    expect(await prisma.archivo.findUniqueOrThrow({ where: { id: dos! } })).toMatchObject({ visibilidad: 'PUBLICO' })
+    // La del consultorio que no se publica sigue restringida.
+    expect(await prisma.archivo.findUniqueOrThrow({ where: { id: uno! } })).toMatchObject({ visibilidad: 'RESTRINGIDO' })
+    expect(await prisma.archivo.findUniqueOrThrow({ where: { id: ajena.id } })).toMatchObject({ visibilidad: 'RESTRINGIDO' })
   })
 })

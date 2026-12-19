@@ -92,6 +92,9 @@
                 <a :href="mapaDe(principal)" target="_blank" rel="noopener" class="mt-1.5 flex w-fit items-center gap-1 font-semibold text-marca-700 hover:underline dark:text-marca-300">
                   <UIcon name="i-lucide-navigation" class="size-3.5" />Cómo llegar
                 </a>
+                <a v-if="principal.fachadaId" :href="`/api/archivos/${principal.fachadaId}`" target="_blank" rel="noopener" class="mt-3 block overflow-hidden rounded-lg ring-1 ring-default" title="Ver la foto completa">
+                  <img :src="`/api/archivos/${principal.fachadaId}`" :alt="`Fachada de ${principal.nombre || 'su consultorio'}`" class="aspect-[4/3] w-full object-cover" loading="lazy">
+                </a>
               </dd>
             </div>
             <div v-if="principal?.horario" class="dato">
@@ -155,6 +158,9 @@
           </h2>
           <div class="mt-4 grid gap-px overflow-hidden rounded-xl bg-[var(--ui-border)] ring-1 ring-default sm:grid-cols-2">
             <div v-for="c in otros" :key="c.id" class="bg-default">
+              <a v-if="c.fachadaId" :href="`/api/archivos/${c.fachadaId}`" target="_blank" rel="noopener" class="block" title="Ver la foto completa">
+                <img :src="`/api/archivos/${c.fachadaId}`" :alt="`Fachada de ${c.nombre || `consultorio en ${c.municipio.nombre}`}`" class="aspect-[16/9] w-full object-cover" loading="lazy">
+              </a>
               <article class="space-y-3 p-5">
                 <div>
                   <h3 class="font-semibold text-highlighted">

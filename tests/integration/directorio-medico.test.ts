@@ -120,4 +120,30 @@ describe('directorio médico', () => {
     expect(fichaMedicaSchema.safeParse({ consultorios: [{ ...c, mapaUrl: 'https://otro.com/maps/x' }] }).success).toBe(false)
     expect(fichaMedicaSchema.safeParse({ consultorios: [{ ...c, mapaUrl: 'https://maps.app.goo.gl/abc' }] }).success).toBe(true)
   })
+
+  it('la fachada del consultorio: sólo fotos propias, se publica al guardar y se conserva', async () => {
+    const m = await municipio()
+    const u = await medico()
+    const otro = await medico()
+    const foto = (subidoPorId: string) => prisma.archivo.create({ data: { nombreOriginal: 'f.jpg', mime: 'image/jpeg', tamano: 4, ruta: `pruebas/${unico()}.jpg`, sha256: 'x', visibilidad: 'RESTRINGIDO', subidoPorId } })
+    const propia = await foto(u.id)
+    const ajena = await foto(otro.id)
+
+    await expect(guardarMiFicha(u.id, ficha({ consultorios: [{ direccion: 'Uno', municipioId: m.id, fachadaId: ajena.id }] }), u.ctx)).rejects.toMatchObject({ statusCode: 400 })
+    await expect(guardarMiFicha(u.id, ficha({ consultorios: [
+      { direccion: 'Uno', municipioId: m.id, fachadaId: propia.id },
+      { direccion: 'Dos', municipioId: m.id, fachadaId: propia.id },
+    ] }), u.ctx)).rejects.toMatchObject({ statusCode: 400 })
+
+    await guardarMiFicha(u.id, ficha({ consultorios: [{ direccion: 'Uno', municipioId: m.id, fachadaId: propia.id }] }), u.ctx)
+    expect(await prisma.archivo.findUniqueOrThrow({ where: { id: propia.id } })).toMatchObject({ visibilidad: 'PUBLICO' })
+    const mia = await obtenerMiFicha(u.id)
+    expect(mia.consultorios[0]!.fachadaId).toBe(propia.id)
+    expect((await fichaMedico(mia.slug!)).consultorios[0]!.fachadaId).toBe(propia.id)
+
+    // Guardar de nuevo (otro orden, otro consultorio) conserva la foto; otro médico no puede tomarla.
+    await guardarMiFicha(u.id, ficha({ consultorios: [{ direccion: 'Cero', municipioId: m.id }, { direccion: 'Uno', municipioId: m.id, fachadaId: propia.id }] }), u.ctx)
+    expect((await obtenerMiFicha(u.id)).consultorios.map(c => c.fachadaId)).toEqual([null, propia.id])
+    await expect(guardarMiFicha(otro.id, ficha({ consultorios: [{ direccion: 'X', municipioId: m.id, fachadaId: propia.id }] }), otro.ctx)).rejects.toMatchObject({ statusCode: 400 })
+  })
 })

@@ -116,6 +116,17 @@
                   </div>
                 </div>
               </UFormField>
+              <UFormField label="Foto de la fachada" :name="`consultorios.${i}.fachadaId`" class="sm:col-span-2" help="Opcional. Se publica en su ficha para que sus pacientes reconozcan el lugar. Que se vea la entrada o el letrero; evite que salgan personas o placas de autos.">
+                <div class="space-y-2">
+                  <div v-if="c.fachadaId" class="max-w-md overflow-hidden rounded-xl ring-1 ring-default">
+                    <img :src="vistas[c.fachadaId] ?? `/api/archivos/${c.fachadaId}`" alt="Fachada del consultorio" class="aspect-[4/3] w-full bg-elevated object-cover">
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <UButton :label="c.fachadaId ? 'Cambiar foto' : 'Subir foto de la fachada'" icon="i-lucide-image-up" color="neutral" variant="outline" size="sm" :loading="subiendoFachada === i" @click="elegirFachada(i)" />
+                    <UButton v-if="c.fachadaId" label="Quitar foto" icon="i-lucide-x" color="neutral" variant="ghost" size="sm" @click="c.fachadaId = null" />
+                  </div>
+                </div>
+              </UFormField>
             </div>
           </div>
 
@@ -138,7 +149,7 @@
 
 <script setup lang="ts">
 import type { Form } from '@nuxt/ui'
-import { CHIAPAS, coordenadasDeEnlace, fichaMedicaSchema, MAX_CONSULTORIOS, MAX_SERVICIOS, type FichaMedicaInput } from '#shared/schemas/directorio-medico'
+import { CHIAPAS, coordenadasDeEnlace, fichaMedicaSchema, LADO_FACHADA, MAX_CONSULTORIOS, MAX_SERVICIOS, type FichaMedicaInput } from '#shared/schemas/directorio-medico'
 import type { MiFichaDto } from '~~/server/services/directorio-medico'
 
 definePageMeta({ layout: 'plataforma' })
@@ -150,9 +161,10 @@ const toast = useToast()
 type ConsultorioForm = {
   nombre: string, direccion: string, colonia: string, codigoPostal: string, municipioId: string
   telefono: string, whatsapp: string, horario: string, mapaUrl: string, latitud: number | null, longitud: number | null
+  fachadaId: string | null
 }
 const EJEMPLO_MAPA = 'https://maps.app.goo.gl/…'
-const vacio = (): ConsultorioForm => ({ nombre: '', direccion: '', colonia: '', codigoPostal: '', municipioId: '', telefono: '', whatsapp: '', horario: '', mapaUrl: '', latitud: null, longitud: null })
+const vacio = (): ConsultorioForm => ({ nombre: '', direccion: '', colonia: '', codigoPostal: '', municipioId: '', telefono: '', whatsapp: '', horario: '', mapaUrl: '', latitud: null, longitud: null, fachadaId: null })
 
 const { data: ficha } = await useAsyncData('mi-ficha', () => api<MiFichaDto>('/api/cuenta/ficha'))
 const { data: municipios } = await useAsyncData('municipios', () => api<{ id: string, nombre: string, region: { nombre: string } }[]>('/api/catalogos/municipios'), { default: () => [] })
@@ -170,7 +182,7 @@ function cargar(f: MiFichaDto) {
   estado.consultorios = f.consultorios.map(c => ({
     nombre: c.nombre ?? '', direccion: c.direccion, colonia: c.colonia ?? '', codigoPostal: c.codigoPostal ?? '', municipioId: c.municipioId,
     telefono: c.telefono ?? '', whatsapp: c.whatsapp ?? '', horario: c.horario ?? '', mapaUrl: c.mapaUrl ?? '',
-    latitud: c.latitud, longitud: c.longitud,
+    latitud: c.latitud, longitud: c.longitud, fachadaId: c.fachadaId,
   }))
   claves.value = estado.consultorios.map(() => siguiente++)
 }
@@ -228,6 +240,41 @@ function miUbicacion(c: ConsultorioForm, i: number) {
     { enableHighAccuracy: true, timeout: 15000 },
   )
 }
+
+// --- Foto de la fachada: se sube al elegirla y se publica al guardar la ficha
+/** Vista previa local de las recién subidas (aún no son públicas hasta guardar). */
+const vistas = reactive<Record<string, string>>({})
+const subiendoFachada = ref<number | null>(null)
+function elegirFachada(i: number) {
+  const entrada = document.createElement('input')
+  entrada.type = 'file'
+  entrada.accept = 'image/*'
+  entrada.onchange = async () => {
+    const archivo = entrada.files?.[0]
+    const c = estado.consultorios[i]
+    if (!archivo || !c) return
+    subiendoFachada.value = i
+    try {
+      // Reducida y sin metadatos (ubicación GPS del teléfono).
+      const reducida = await reducirImagen(archivo, LADO_FACHADA, 0.82)
+      const cuerpo = new FormData()
+      cuerpo.append('fachada', reducida, 'fachada.jpg')
+      const { id } = await api<{ id: string }>('/api/cuenta/fachada', { method: 'POST', body: cuerpo })
+      vistas[id] = URL.createObjectURL(reducida)
+      c.fachadaId = id
+      toast.add({ title: 'Foto lista', description: 'Guarde su ficha para publicarla.', color: 'success', icon: 'i-lucide-check' })
+    }
+    catch (e) {
+      const m = (e as { data?: { message?: string } }).data?.message
+      toast.add({ title: 'No se pudo subir la foto', description: m ?? 'Intente con otra imagen (JPG o PNG).', color: 'error', icon: 'i-lucide-circle-alert' })
+    }
+    finally {
+      subiendoFachada.value = null
+    }
+  }
+  entrada.click()
+}
+onBeforeUnmount(() => Object.values(vistas).forEach(u => URL.revokeObjectURL(u)))
 
 const form = useTemplateRef<Form<FichaMedicaInput>>('form')
 const { enviando, error, enviar } = useEnvio(form)

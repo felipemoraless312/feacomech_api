@@ -408,10 +408,13 @@ model Consultorio {
   /// Ubicación en el mapa del directorio (la marca el médico). Sin ella, el consultorio no sale en el mapa.
   latitud       Float?
   longitud      Float?
+  /// Foto de la fachada (se publica con la ficha): ayuda al paciente a reconocer el lugar al llegar.
+  fachadaId     String?           @unique @db.Uuid
   creadoEn      DateTime          @default(now())
   actualizadoEn DateTime          @updatedAt
   perfil        PerfilProfesional @relation(fields: [usuarioId], references: [usuarioId], onDelete: Cascade)
   municipio     Municipio         @relation(fields: [municipioId], references: [id])
+  fachada       Archivo?          @relation("FachadaConsultorio", fields: [fachadaId], references: [id])
 
   @@index([usuarioId])
   @@index([municipioId])
@@ -444,6 +447,7 @@ model Archivo {
   portadaEvento    Evento?              @relation("PortadaEvento")
   adjuntoComunidad AdjuntoPublicacion?  @relation("AdjuntoComunidad")
   documento        Documento?           @relation("ArchivoDocumento")
+  fachadaDe        Consultorio?         @relation("FachadaConsultorio")
 }
 
 // Contenido de los archivos cuando el almacenamiento es la base de datos (despliegues sin

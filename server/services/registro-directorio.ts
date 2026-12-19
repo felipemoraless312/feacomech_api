@@ -13,6 +13,7 @@ import type { Prisma } from '../generated/prisma/client'
 import type { EstadoSolicitudDirectorio } from '../generated/prisma/enums'
 import type { RegistroDirectorioDatos } from '../../shared/schemas/registro-directorio'
 import { MAX_BYTES_FOTO_REGISTRO, nombreRegimen } from '../../shared/schemas/registro-directorio'
+import { MAX_BYTES_FACHADA } from '../../shared/schemas/directorio-medico'
 import type { solicitudesDirectorioQuery, VistaSolicitudDirectorio } from '../../shared/schemas/registro-directorio-admin'
 import { COLEGIOS_AFILIADOS } from '../../shared/colegios'
 import { prisma, type Tx } from '../utils/prisma'
@@ -63,20 +64,27 @@ async function validarCatalogos(d: RegistroDirectorioDatos) {
  * Guarda la solicitud. Si el mismo correo ya tiene una en revisión, la reemplaza (así corregir un
  * dato es volver a enviar el formulario, sin duplicar) y vuelve a empezar por su colegio.
  */
-export async function enviarSolicitud(d: RegistroDirectorioDatos, foto: Buffer | null, ip: string | null) {
+export async function enviarSolicitud(d: RegistroDirectorioDatos, foto: Buffer | null, fachadas: (Buffer | null)[], ip: string | null) {
   await validarCatalogos(d)
-  const { aceptaAviso: _a, autorizaPublicar: _p, sitioWeb: _s, ...datos } = d
+  const { aceptaAviso: _a, autorizaPublicar: _p, sitioWeb: _s, ...resto } = d
+  // La fachada de cada consultorio es sólo la que se adjuntó ahora: nunca un id que mande el navegador.
+  const datos = { ...resto, consultorios: d.consultorios.map(c => ({ ...c, fachadaId: null as string | null })) }
   // El colegio se elige del catálogo fijo; su organización la crea el seed de datos reales.
   const organizacion = d.colegio ? await prisma.organizacion.findUnique({ where: { slug: d.colegio }, select: { id: true } }) : null
-  const columnas = {
-    nombre: d.nombre, apellidoPaterno: d.apellidoPaterno, apellidoMaterno: d.apellidoMaterno,
-    correo: d.correo, telefono: d.celular, cedula: d.cedula, datos: datos as unknown as Prisma.InputJsonValue, ip,
-    organizacionId: organizacion?.id ?? null,
-  }
   return prisma.$transaction(async (tx) => {
     const archivo = foto
       ? await guardarArchivo(tx, { datos: foto, nombreOriginal: 'foto-directorio.jpg', permitidos: IMAGENES, maxBytes: MAX_BYTES_FOTO_REGISTRO, visibilidad: 'RESTRINGIDO', subidoPorId: null })
       : null
+    for (const [i, f] of fachadas.entries()) {
+      if (!f || !datos.consultorios[i]) continue
+      const a = await guardarArchivo(tx, { datos: f, nombreOriginal: `fachada-consultorio-${i + 1}.jpg`, permitidos: IMAGENES, maxBytes: MAX_BYTES_FACHADA, visibilidad: 'RESTRINGIDO', subidoPorId: null })
+      datos.consultorios[i]!.fachadaId = a.id
+    }
+    const columnas = {
+      nombre: d.nombre, apellidoPaterno: d.apellidoPaterno, apellidoMaterno: d.apellidoMaterno,
+      correo: d.correo, telefono: d.celular, cedula: d.cedula, datos: datos as unknown as Prisma.InputJsonValue, ip,
+      organizacionId: organizacion?.id ?? null,
+    }
     const previa = await tx.solicitudDirectorio.findFirst({ where: { correo: d.correo, estado: { in: EN_REVISION } }, select: { id: true, fotoId: true } })
     if (previa) {
       await tx.solicitudDirectorio.update({
@@ -185,7 +193,7 @@ function domiciliosPublicos(d: RegistroDirectorioDatos) {
   if (d.mostrarInstitucion && d.institucion && d.direccionTrabajo && d.municipioTrabajoId) {
     lista.push({
       nombre: d.institucion, direccion: d.direccionTrabajo, colonia: d.coloniaTrabajo ?? null, codigoPostal: d.codigoPostalTrabajo ?? null,
-      municipioId: d.municipioTrabajoId, telefono: null, whatsapp: null, horario: null, mapaUrl: null, latitud: null, longitud: null,
+      municipioId: d.municipioTrabajoId, telefono: null, whatsapp: null, horario: null, mapaUrl: null, latitud: null, longitud: null, fachadaId: null,
     })
   }
   return lista
@@ -249,6 +257,16 @@ export async function fotoSolicitud(id: string, ambito: Ambito) {
   if (s) exigirAmbito(ambito, s.organizacionId)
   if (!s?.foto) throw createError({ statusCode: 404, message: 'Sin foto' })
   return s.foto
+}
+
+/** Foto de la fachada de un consultorio de la solicitud (RESTRINGIDA hasta que se aprueba). */
+export async function fachadaSolicitud(id: string, indice: number, ambito: Ambito) {
+  const s = await prisma.solicitudDirectorio.findUnique({ where: { id }, select: { organizacionId: true, datos: true } })
+  if (s) exigirAmbito(ambito, s.organizacionId)
+  const fachadaId = s ? (s.datos as unknown as RegistroDirectorioDatos).consultorios[indice]?.fachadaId : null
+  const a = fachadaId ? await prisma.archivo.findUnique({ where: { id: fachadaId }, select: { ruta: true, mime: true } }) : null
+  if (!a) throw createError({ statusCode: 404, message: 'Sin foto' })
+  return a
 }
 
 async function especialidadPorNombre(tx: Tx, nombre: string) {
@@ -354,7 +372,10 @@ export async function aprobarSolicitud(id: string, ambito: Ambito, ctx: Contexto
     const domicilios = aparece ? domiciliosPublicos(d) : d.consultorios
     if (domicilios.length) {
       await tx.consultorio.deleteMany({ where: { usuarioId: u.id } })
-      await tx.consultorio.createMany({ data: domicilios.map((c, orden) => ({ ...c, usuarioId: u.id, orden })) })
+      await tx.consultorio.createMany({ data: domicilios.map((c, orden) => ({ ...c, fachadaId: c.fachadaId ?? null, usuarioId: u.id, orden })) })
+      // Las fotos de las fachadas se publican con la ficha; sin directorio siguen restringidas.
+      const fachadas = domicilios.map(c => c.fachadaId).filter((x): x is string => !!x)
+      if (aparece && fachadas.length) await tx.archivo.updateMany({ where: { id: { in: fachadas } }, data: { visibilidad: 'PUBLICO' } })
     }
     await asegurarSlug(tx, u.id)
 

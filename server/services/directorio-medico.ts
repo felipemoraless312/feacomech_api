@@ -32,7 +32,7 @@ export const PUBLICO: Prisma.UsuarioWhereInput = {
 
 const SELECT_CONSULTORIO = {
   id: true, nombre: true, direccion: true, colonia: true, codigoPostal: true, telefono: true, whatsapp: true, horario: true, mapaUrl: true,
-  latitud: true, longitud: true,
+  latitud: true, longitud: true, fachadaId: true,
   municipio: { select: { id: true, nombre: true } },
 } as const
 
@@ -202,7 +202,7 @@ export async function fichaMedico(slug: string) {
           mostrarInstitucion: true, institucionTrabajo: true, cedulaEspecialidad: true,
           especialidad: { select: { id: true, nombre: true } }, subespecialidad: { select: { nombre: true } },
           municipio: { select: { nombre: true } },
-          consultorios: { orderBy: { orden: 'asc' }, select: SELECT_CONSULTORIO },
+          consultorios: { orderBy: { orden: 'asc' }, select: { ...SELECT_CONSULTORIO, fachada: { select: { visibilidad: true } } } },
         },
       },
       membresias: COLEGIOS,
@@ -225,7 +225,8 @@ export async function fichaMedico(slug: string) {
     semblanza: p.semblanza,
     servicios: p.servicios?.split('\n') ?? [],
     sitioWeb: p.sitioWeb,
-    consultorios: p.consultorios,
+    // La foto de la fachada sólo si ya es pública (al aprobar sin directorio queda restringida).
+    consultorios: p.consultorios.map(({ fachada, ...c }) => ({ ...c, fachadaId: fachada?.visibilidad === 'PUBLICO' ? c.fachadaId : null })),
     colegios: u.membresias.map(m => ({ nombre: m.organizacion.nombre, siglas: m.organizacion.siglas, slug: m.organizacion.slug })),
     actualizadoEn: p.actualizadoEn,
     /** Opiniones publicadas de pacientes (promedio de 1 a 5 y cuántas). */
@@ -387,10 +388,13 @@ export async function guardarMiFicha(usuarioId: string, d: FichaMedicaDatos, ctx
       create: { usuarioId, semblanza: d.semblanza, servicios: d.servicios, sitioWeb: d.sitioWeb },
       update: { semblanza: d.semblanza, servicios: d.servicios, sitioWeb: d.sitioWeb },
     })
+    const fachadas = await fachadasPermitidas(tx, usuarioId, d.consultorios.map(c => c.fachadaId))
     await tx.consultorio.deleteMany({ where: { usuarioId } })
     if (d.consultorios.length) {
       await tx.consultorio.createMany({ data: d.consultorios.map((c, orden) => ({ ...c, usuarioId, orden })) })
     }
+    // Lo que el médico guarda en su ficha es para publicarse: sus fachadas quedan públicas.
+    if (fachadas.length) await tx.archivo.updateMany({ where: { id: { in: fachadas } }, data: { visibilidad: 'PUBLICO' } })
     await asegurarSlug(tx, usuarioId)
     await auditar(tx, ctx, {
       accion: 'ACTUALIZAR',
@@ -401,4 +405,22 @@ export async function guardarMiFicha(usuarioId: string, d: FichaMedicaDatos, ctx
     })
   })
   return obtenerMiFicha(usuarioId)
+}
+
+/**
+ * Las fotos de fachada que trae la ficha deben ser del médico: de uno de sus consultorios o
+ * subidas por él y aún sin consultorio. Una misma foto no puede ir en dos consultorios.
+ */
+async function fachadasPermitidas(tx: Tx, usuarioId: string, ids: (string | null)[]) {
+  const pedidas = ids.filter((x): x is string => !!x)
+  if (new Set(pedidas).size !== pedidas.length) throw createError({ statusCode: 400, message: 'La misma foto está en dos consultorios' })
+  if (!pedidas.length) return []
+  const propias = await tx.archivo.count({
+    where: {
+      id: { in: pedidas },
+      OR: [{ fachadaDe: { is: { usuarioId } } }, { subidoPorId: usuarioId, fachadaDe: { is: null } }],
+    },
+  })
+  if (propias !== pedidas.length) throw createError({ statusCode: 400, message: 'Foto de fachada no válida' })
+  return pedidas
 }

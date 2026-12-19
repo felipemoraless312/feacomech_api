@@ -129,6 +129,12 @@
             <FilaDato etiqueta="Horario" :valor="c.horario" />
             <FilaDato etiqueta="Teléfono" :valor="c.telefono" />
             <FilaDato etiqueta="WhatsApp" :valor="c.whatsapp" />
+            <FilaDato etiqueta="Fachada">
+              <a v-if="c.fachadaId" :href="`/api/directorio/solicitudes/${d.id}/fachada/${i}`" target="_blank" rel="noopener" class="block w-full max-w-xs overflow-hidden rounded-lg ring-1 ring-default" title="Ver la foto completa">
+                <img :src="`/api/directorio/solicitudes/${d.id}/fachada/${i}`" alt="Fachada del consultorio" class="aspect-[4/3] w-full object-cover" loading="lazy">
+              </a>
+              <span v-else class="text-muted">Sin foto</span>
+            </FilaDato>
           </GrupoDatos>
 
           <GrupoDatos v-if="d.apareceDirectorio" titulo="Servicios">

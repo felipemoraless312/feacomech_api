@@ -9,6 +9,10 @@ const enChiapas = (lat: number, lng: number) => lat >= CHIAPAS.sur && lat <= CHI
 const coordenada = z.number().finite().optional().nullable().transform(v => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : null))
 export const MAX_SERVICIOS = 20
 
+/** Foto de la fachada del consultorio: el navegador la reduce a JPEG de este lado mayor antes de subirla. */
+export const LADO_FACHADA = 1600
+export const MAX_BYTES_FACHADA = 2 * 1024 * 1024
+
 /** Sitio web propio del médico o de su clínica (opcional). */
 export const sitioWebSchema = z.string().trim().max(300).optional().nullable()
   .transform(v => (v ? v : null))
@@ -31,6 +35,12 @@ export const consultorioSchema = z.object({
     .refine(v => !v || /^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)\//i.test(v), 'Pegue un enlace de Google Maps'),
   latitud: coordenada,
   longitud: coordenada,
+  /**
+   * Foto de la fachada ya subida. El servidor sólo acepta la del propio médico (en el registro
+   * público la pone él mismo con lo que se adjuntó, nunca la que mande el navegador).
+   */
+  fachadaId: z.string().optional().nullable().transform(v => (v ? v : null))
+    .refine(v => !v || z.uuid().safeParse(v).success, 'Foto no válida'),
 }).refine(c => (c.latitud === null) === (c.longitud === null), { path: ['latitud'], message: 'Ubicación incompleta' })
   .refine(c => c.latitud === null || enChiapas(c.latitud, c.longitud!), { path: ['latitud'], message: 'La ubicación debe estar en Chiapas' })
 export type ConsultorioInput = z.input<typeof consultorioSchema>

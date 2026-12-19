@@ -361,7 +361,7 @@
                       </h3>
                       <UButton v-if="form.consultorios.length > 1" label="Quitar" icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="quitarConsultorio(i)" />
                     </header>
-                    <RegistroMedicoConsultorio v-model="form.consultorios[i]!" :municipios="catalogos?.municipios ?? []" :errores="errores" :prefijo="`consultorios.${i}`" />
+                    <RegistroMedicoConsultorio v-model="form.consultorios[i]!" v-model:fachada="fachadas[i]" :municipios="catalogos?.municipios ?? []" :errores="errores" :prefijo="`consultorios.${i}`" />
                   </section>
                   <UButton v-if="form.consultorios.length < MAX_CONSULTORIOS" label="Agregar otro consultorio" icon="i-lucide-plus" color="neutral" variant="soft" size="lg" block @click="agregarConsultorio" />
                 </template>
@@ -663,6 +663,9 @@ const form = reactive({
   autorizaPublicar: false, aceptaAviso: false, sitioWeb: '',
 })
 
+/** Foto de la fachada de cada consultorio, por posición (es un archivo: no va en el borrador). */
+const fachadas = ref<(File | null)[]>([])
+
 /** La ficha sólo se pide si quiere aparecer en el directorio. */
 const PASOS = computed(() => TODOS_LOS_PASOS.filter(p => p.id !== 'ficha' || form.apareceDirectorio === true))
 const indice = (id: IdPaso) => PASOS.value.findIndex(p => p.id === id)
@@ -738,6 +741,7 @@ function agregarConsultorio() {
 }
 function quitarConsultorio(i: number) {
   form.consultorios.splice(i, 1)
+  fachadas.value.splice(i, 1)
   form.consultoriosPublicos = form.consultoriosPublicos.filter(x => x !== i).map(x => (x > i ? x - 1 : x))
 }
 
@@ -754,6 +758,7 @@ const domicilios = computed(() => [
         clave: `c${i}`, icono: 'i-lucide-stethoscope', elegido: form.consultoriosPublicos.includes(i),
         titulo: c.nombre.trim() || (form.consultorios.length > 1 ? `Consultorio particular ${i + 1}` : 'Consultorio particular'),
         direccion: [c.direccion, c.colonia, nombreMunicipio(c.municipioId)].filter(Boolean).join(', '),
+        fachada: !!fachadas.value[i],
       }))
     : []),
 ])
@@ -971,6 +976,12 @@ async function enviar() {
     const cuerpo = new FormData()
     cuerpo.append('datos', JSON.stringify(datos()))
     if (foto.value) cuerpo.append('foto', foto.value, 'foto.jpg')
+    if (form.atiendeConsultorio) {
+      form.consultorios.forEach((_, i) => {
+        const f = fachadas.value[i]
+        if (f) cuerpo.append(`fachada${i}`, f, `fachada${i}.jpg`)
+      })
+    }
     await $fetch('/api/publico/medicos/registro', { method: 'POST', body: cuerpo })
     localStorage.removeItem(BORRADOR)
     enviado.value = true
@@ -1018,7 +1029,7 @@ const resumen = computed(() => {
     { paso: 'profesion', etiqueta: 'Certificación CMM', valor: certificacion(form.certCmm, [form.certCmmFolio && `núm. ${form.certCmmFolio}`, form.certCmmVigencia && `vigente hasta el ${fecha(form.certCmmVigencia)}`]) },
     { paso: 'contacto', etiqueta: 'Correo', valor: form.correo },
     { paso: 'contacto', etiqueta: 'Teléfono', valor: form.celular },
-    ...domicilios.value.map(d => ({ paso: 'trabajo' as const, etiqueta: d.clave === 'institucion' ? 'Institución' : 'Consultorio', valor: `${d.titulo}\n${d.direccion}` })),
+    ...domicilios.value.map(d => ({ paso: 'trabajo' as const, etiqueta: d.clave === 'institucion' ? 'Institución' : 'Consultorio', valor: `${d.titulo}\n${d.direccion}${'fachada' in d && d.fachada ? '\nCon foto de la fachada' : ''}` })),
     {
       paso: 'directorio', etiqueta: 'Directorio médico',
       valor: form.apareceDirectorio ? `Sí, con: ${domicilios.value.filter(d => d.elegido).map(d => d.titulo).join(', ')}` : 'No aparecerá',
