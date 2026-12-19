@@ -1,6 +1,7 @@
 // Registro público en el directorio médico. Un médico llena /medicos/registro (sin cuenta); la
 // solicitud queda PENDIENTE hasta que la presidencia de su colegio le da el visto bueno
-// (VALIDADA_COLEGIO); si no eligió colegio, pasa directo a la Federación. Quien revisa lo
+// (VALIDADA_COLEGIO). El colegio es obligatorio; sólo solicitudes anteriores sin colegio pasan
+// directo a la Federación. Quien revisa lo
 // decide el permiso registro.revisar: con alcance ORGANIZACION, el colegio; con alcance TOTAL,
 // la Federación, que da la aprobación final. Al aprobarla se crea (o completa,
 // si el correo ya tenía cuenta) su usuario con perfil validado y consultorios. Si pidió aparecer

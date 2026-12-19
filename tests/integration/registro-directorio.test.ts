@@ -51,8 +51,9 @@ describe('registro en el directorio médico', () => {
     expect(() => datos(m, { certConsejoVigencia: null })).toThrow()
     expect(() => datos(m, { consultoriosPublicos: [] })).toThrow()
     expect(() => datos(m, { autorizaPublicar: false })).toThrow()
-    // Sin directorio no se piden colegio, domicilio público ni autorización.
-    expect(datos(m, { apareceDirectorio: false, colegio: null, consultoriosPublicos: [], autorizaPublicar: false }).apareceDirectorio).toBe(false)
+    // Sin directorio no se piden domicilio público ni autorización, pero el colegio sí: todos deben estar colegiados.
+    expect(datos(m, { apareceDirectorio: false, consultoriosPublicos: [], autorizaPublicar: false }).apareceDirectorio).toBe(false)
+    expect(() => datos(m, { apareceDirectorio: false, colegio: null, consultoriosPublicos: [], autorizaPublicar: false })).toThrow()
     // Institución: con nombre exige municipio y domicilio.
     expect(() => datos(m, { institucion: 'IMSS' })).toThrow()
     expect(d.servicios).toHaveLength(2)
@@ -133,9 +134,10 @@ describe('registro en el directorio médico', () => {
   it('sin directorio, aprobar valida el registro pero no publica ficha', async () => {
     const m = await municipio()
     const revisor = await crearUsuarioPrueba()
-    const d = datos(m.id, { apareceDirectorio: false, colegio: null, consultoriosPublicos: [], autorizaPublicar: false })
+    const d = datos(m.id, { apareceDirectorio: false, consultoriosPublicos: [], autorizaPublicar: false })
     const { id } = await enviarSolicitud(d, null, [], null)
-    expect((await pendientes(d.correo)).datos[0]).toMatchObject({ apareceDirectorio: false })
+    // Aunque no aparezca en el directorio, su solicitud va a su colegio.
+    expect((await pendientes(d.correo)).datos[0]).toMatchObject({ apareceDirectorio: false, colegio: expect.any(String) })
     await aprobarSolicitud(id, FED, { ...ctxPrueba, usuarioId: revisor.id })
     const u = await prisma.usuario.findUniqueOrThrow({ where: { email: d.correo }, include: { perfil: true } })
     expect(u.perfil).toMatchObject({ cedulaProfesional: '12345678', estadoValidacion: 'VALIDADO', publicarDirectorio: false, directorioAprobadoEn: null })

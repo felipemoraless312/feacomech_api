@@ -1,7 +1,8 @@
 <!-- Registro de médicos: enlace público para que cada médico capture sus datos en este orden:
      nombre, RFC, CURP, cédulas, certificaciones, contacto y domicilio de trabajo. Después elige si
-     aparece en el directorio médico y con qué domicilios; sólo entonces se piden foto, colegio y
-     servicios. Validado paso a paso; el avance se guarda en el navegador para retomarlo. La
+     aparece en el directorio médico y con qué domicilios; sólo entonces se piden sus servicios.
+     El colegio se pide a todos: la Federación registra a médicos colegiados y su colegio confirma
+     primero que es integrante. Validado paso a paso; el avance se guarda en el navegador para retomarlo. La
      Federación revisa la solicitud antes de publicar nada. -->
 <template>
   <div class="relative bg-[#f6f3fa] pb-24 dark:bg-marca-950 lg:pb-16">
@@ -50,11 +51,12 @@
           Recibimos sus datos, {{ form.titulo }} {{ form.apellidoPaterno }}
         </h2>
         <p class="mx-auto mt-3 max-w-md leading-relaxed text-toned">
+          Primero la presidencia de su colegio confirma que usted es integrante; después la Federación revisa sus cédulas.
           <template v-if="form.apareceDirectorio">
-            Primero la presidencia de su colegio confirma que usted es integrante; después la Federación revisa sus cédulas. Al aprobarse, su ficha aparecerá en el directorio médico y en la página de su colegio;
+            Al aprobarse, su ficha aparecerá en el directorio médico y en la página de su colegio;
           </template>
           <template v-else>
-            La Federación revisará su cédula y su información;
+            Al aprobarse, quedará registrado en su colegio y en la Federación;
           </template>
           si falta algo, le escribiremos a <strong class="text-highlighted">{{ form.correo }}</strong>.
         </p>
@@ -195,6 +197,9 @@
 
               <!-- 2. Cédulas y certificaciones -->
               <div v-else-if="pasoId === 'profesion'" key="profesion" class="space-y-6">
+                <UFormField label="¿A qué colegio pertenece?" required :error="errores.colegio" help="La presidencia de su colegio confirmará que usted es integrante.">
+                  <USelectMenu v-model="form.colegio" :items="opcionesColegio" value-key="value" size="xl" icon="i-lucide-landmark" placeholder="Elija su colegio" :search-input="{ placeholder: 'Escriba para buscar…' }" class="w-full" />
+                </UFormField>
                 <UFormField label="Cédula profesional" required :error="errores.cedula">
                   <UInput v-model="form.cedula" inputmode="numeric" maxlength="8" placeholder="7 u 8 dígitos" size="xl" icon="i-lucide-id-card" class="w-full sm:max-w-xs" />
                   <template #help>
@@ -428,10 +433,6 @@
 
               <!-- 6. Su ficha (sólo si aparece en el directorio) -->
               <div v-else-if="pasoId === 'ficha'" key="ficha" class="space-y-7">
-                <UFormField label="¿A qué colegio pertenece?" required :error="errores.colegio" help="El directorio es para médicos colegiados en la Federación.">
-                  <USelectMenu v-model="form.colegio" :items="opcionesColegio" value-key="value" size="xl" icon="i-lucide-landmark" placeholder="Elija su colegio" :search-input="{ placeholder: 'Escriba para buscar…' }" class="w-full" />
-                </UFormField>
-
                 <div>
                   <p class="mb-2 text-sm font-medium text-highlighted">
                     ¿Qué atiende? Toque los servicios que ofrece
@@ -617,11 +618,11 @@ type IdPaso = 'personales' | 'profesion' | 'contacto' | 'trabajo' | 'directorio'
 
 const TODOS_LOS_PASOS: { id: IdPaso, titulo: string, corto: string, descripcion: string, ayuda: string }[] = [
   { id: 'personales', titulo: 'Sus datos personales', corto: 'Datos personales', descripcion: 'Foto, nombre, RFC y CURP', ayuda: 'Empecemos por lo básico. Su RFC y su CURP no se publican.' },
-  { id: 'profesion', titulo: 'Cédulas y certificaciones', corto: 'Cédulas', descripcion: 'Cédulas y certificaciones', ayuda: 'Con su cédula la Federación confirma sus datos.' },
+  { id: 'profesion', titulo: 'Su colegio y sus cédulas', corto: 'Colegio y cédulas', descripcion: 'Colegio, cédulas y certificaciones', ayuda: 'Su colegio confirma que es integrante; con su cédula la Federación valida sus datos.' },
   { id: 'contacto', titulo: '¿Cómo lo contactamos?', corto: 'Contacto', descripcion: 'Correo y teléfono', ayuda: 'Por aquí le avisaremos cuando revisemos su registro.' },
   { id: 'trabajo', titulo: 'Su domicilio de trabajo', corto: 'Domicilio de trabajo', descripcion: 'Institución o consultorio', ayuda: 'En un hospital o institución, en su consultorio particular, o en ambos.' },
   { id: 'directorio', titulo: '¿Quiere aparecer en el directorio médico?', corto: 'Directorio médico', descripcion: 'Si aparece y con qué domicilio', ayuda: 'El directorio es público: sus pacientes lo encuentran por especialidad y cercanía.' },
-  { id: 'ficha', titulo: 'Su ficha en el directorio', corto: 'Su ficha', descripcion: 'Colegio y servicios', ayuda: 'Lo que verán sus pacientes al encontrarlo.' },
+  { id: 'ficha', titulo: 'Su ficha en el directorio', corto: 'Su ficha', descripcion: 'Servicios y presentación', ayuda: 'Lo que verán sus pacientes al encontrarlo.' },
   { id: 'enviar', titulo: 'Revise y envíe', corto: 'Enviar', descripcion: 'Revisar y enviar', ayuda: 'Un repaso rápido y listo.' },
 ]
 
@@ -861,7 +862,7 @@ function datos() {
     apareceDirectorio: form.apareceDirectorio as boolean,
     mostrarInstitucion: aparece && institucion && !!form.institucion.trim() && form.mostrarInstitucion,
     consultoriosPublicos: aparece ? form.consultoriosPublicos.filter(i => i < consultorios.length) : [],
-    colegio: aparece ? form.colegio || null : null,
+    colegio: form.colegio || null,
     servicios: aparece ? form.servicios : [], semblanza: aparece ? form.semblanza : null,
     paginaWeb: aparece ? form.paginaWeb || null : null,
     aceptaAviso: form.aceptaAviso, autorizaPublicar: aparece && form.autorizaPublicar, sitioWeb: form.sitioWeb || undefined,
@@ -870,11 +871,11 @@ function datos() {
 
 const CAMPOS: Record<IdPaso, string[]> = {
   personales: ['titulo', 'nombre', 'apellidoPaterno', 'apellidoMaterno', 'rfc', 'curp'],
-  profesion: ['cedula', 'especialidadId', 'especialidadOtra', 'subespecialidadId', 'cedulaEspecialidad', 'certConsejo', 'certConsejoNombre', 'certConsejoFolio', 'certConsejoVigencia', 'certCmm', 'certCmmFolio', 'certCmmVigencia'],
+  profesion: ['colegio', 'cedula', 'especialidadId', 'especialidadOtra', 'subespecialidadId', 'cedulaEspecialidad', 'certConsejo', 'certConsejoNombre', 'certConsejoFolio', 'certConsejoVigencia', 'certCmm', 'certCmmFolio', 'certCmmVigencia'],
   contacto: ['correo', 'celular', 'whatsapp'],
   trabajo: ['institucion', 'cargo', 'municipioTrabajoId', 'direccionTrabajo', 'coloniaTrabajo', 'codigoPostalTrabajo', 'consultorios'],
   directorio: ['apareceDirectorio', 'mostrarInstitucion', 'consultoriosPublicos'],
-  ficha: ['colegio', 'servicios', 'semblanza', 'paginaWeb'],
+  ficha: ['servicios', 'semblanza', 'paginaWeb'],
   enviar: ['aceptaAviso', 'autorizaPublicar'],
 }
 
@@ -890,6 +891,7 @@ function validarPaso(id: IdPaso): boolean {
   const r = registroDirectorioBase.pick(mascara as never).safeParse(datos())
   const e = r.success ? {} : aErrores(r.error.issues)
   if (id === 'profesion') {
+    if (!form.colegio) e.colegio = 'Elija su colegio'
     if (!form.especialidad) e.especialidadId = 'Elija su especialidad (o «Medicina general»)'
     if (form.especialidad === OTRA && !form.especialidadOtra.trim()) e.especialidadOtra = 'Escriba su especialidad'
     if (form.certConsejo && !form.certConsejoNombre.trim()) e.certConsejoNombre = 'Escriba el nombre del consejo'
@@ -908,7 +910,6 @@ function validarPaso(id: IdPaso): boolean {
     if (form.apareceDirectorio === null) e.apareceDirectorio = 'Elija una opción'
     else if (form.apareceDirectorio && !domicilios.value.some(d => d.elegido)) e.consultoriosPublicos = 'Elija qué domicilio aparecerá en el directorio'
   }
-  if (id === 'ficha' && !form.colegio) e.colegio = 'Elija su colegio'
   if (id === 'enviar' && form.apareceDirectorio && !form.autorizaPublicar) e.autorizaPublicar = 'Debe autorizar la publicación de su ficha'
   errores.value = e
   return !Object.keys(e).length
@@ -1023,6 +1024,7 @@ const resumen = computed(() => {
   const filas: { paso: IdPaso, etiqueta: string, valor: string }[] = [
     { paso: 'personales', etiqueta: 'RFC', valor: limpiarRfc(form.rfc) },
     { paso: 'personales', etiqueta: 'CURP', valor: limpiarCurp(form.curp) },
+    { paso: 'profesion', etiqueta: 'Colegio', valor: catalogos.value?.colegios.find(c => c.slug === form.colegio)?.nombre ?? '' },
     { paso: 'profesion', etiqueta: 'Cédula profesional', valor: form.cedula },
     ...(esEspecialista.value ? [{ paso: 'profesion' as const, etiqueta: 'Cédula de especialidad', valor: form.cedulaEspecialidad || 'No la registró' }] : []),
     { paso: 'profesion', etiqueta: 'Cert. de consejo', valor: certificacion(form.certConsejo, [form.certConsejoNombre, form.certConsejoFolio && `núm. ${form.certConsejoFolio}`, form.certConsejoVigencia && `vigente hasta el ${fecha(form.certConsejoVigencia)}`]) },
@@ -1037,7 +1039,6 @@ const resumen = computed(() => {
   ]
   if (form.apareceDirectorio) {
     filas.push(
-      { paso: 'ficha', etiqueta: 'Colegio', valor: catalogos.value?.colegios.find(c => c.slug === form.colegio)?.nombre ?? '' },
       { paso: 'ficha', etiqueta: 'Servicios', valor: form.servicios.length ? form.servicios.slice(0, 4).join(', ') + (form.servicios.length > 4 ? ` y ${form.servicios.length - 4} más` : '') : 'Sin registrar' },
       { paso: 'ficha', etiqueta: 'Sitio web', valor: form.paginaWeb || 'Sin sitio web' },
     )
